@@ -82,6 +82,12 @@ test("positive expense and negative income clearly explained without changing si
     .click();
   const dialog = page.getByRole("dialog");
   await page.getByLabel("Importo con segno").fill("25");
+  await expect(
+    dialog.getByRole("combobox", { name: "Tipo", exact: true }),
+  ).toHaveValue("income");
+  await dialog
+    .getByRole("combobox", { name: "Tipo", exact: true })
+    .selectOption("expense");
   await expect(dialog.getByRole("status")).toContainText("Rimborso di uscita");
   await page
     .getByLabel("Descrizione", { exact: true })

@@ -1,3 +1,4 @@
+import { canonicalCategory } from "./category-labels";
 import Decimal from "decimal.js";
 import {
   empty,
@@ -8,7 +9,11 @@ import {
   type Asset,
   type Movement,
 } from "./model";
-import { normalizeText, suggestClassification } from "./movement-categories";
+import {
+  normalizeText,
+  suggestClassification,
+  automaticKind,
+} from "./movement-categories";
 export function emptyBilancio(): Store {
   return { ...empty(), bilancioVersion: 1, customCategories: [], rules: [] };
 }
@@ -76,19 +81,24 @@ export function classify(s: Store, m: Movement) {
       (!r.accountId || r.accountId === m.assetId) &&
       text.includes(normalizeText(r.contains)),
   );
-  const choices = new Set(matches.map((r) => r.category + "|" + r.kind));
+  const choices = new Set(
+    matches.map((r) => canonicalCategory(r.category) + "|" + r.kind),
+  );
   if (choices.size === 1) {
     const r = matches[0];
     return {
-      category: r.category,
-      movementKind: r.kind,
+      category: canonicalCategory(r.category),
+      movementKind:
+        canonicalCategory(r.category) === "Trasferimenti"
+          ? ("transfer" as const)
+          : r.kind,
       categoryOrigin: "history" as const,
     };
   }
   if (choices.size > 1)
     return {
       category: "Da categorizzare",
-      movementKind: "review" as const,
+      movementKind: automaticKind(m.amount),
       categoryOrigin: "history" as const,
     };
   return suggestClassification(

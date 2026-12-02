@@ -62,10 +62,10 @@ it("updates category with exact identity and preserves manual corrections", asyn
   expect(updated.movements).toHaveLength(next.movements.length);
   expect(updated.movements.at(-1)!.category).toBe("Personalizzata");
 });
-it("ambiguous transfers stay outside spending and income", () => {
+it("bank wording alone never excludes signed cash from income and outflows", () => {
   const s = empty();
   const c = suggestClassification("Bonifico disposto", "", "-100", "test", []);
-  expect(c.movementKind).toBe("review");
+  expect(c.movementKind).toBe("expense");
   const summary = movementSummary([
     {
       id: "x",
@@ -78,8 +78,8 @@ it("ambiguous transfers stay outside spending and income", () => {
     },
   ]);
   expect(summary.income.toString()).toBe("0");
-  expect(summary.expense.toString()).toBe("0");
-  expect(summary.review).toBe(1);
+  expect(summary.expense.toString()).toBe("100");
+  expect(summary.review).toBe(0);
 });
 it("does not overwrite changed amount or arbitrary references in text", async () => {
   const s = demo(),
@@ -189,4 +189,28 @@ it("does not learn all POS payments as one merchant", () => {
       "Negozio mobili sintetico",
     ).category,
   ).toBe("Spesa casa");
+});
+
+it("classifies bank-like descriptions by sign, preserving explicit transfers and zero review", () => {
+  for (const text of [
+    "Bonifico disposto",
+    "Bonifico ricevuto",
+    "Ricarica Revolut",
+    "Giroconto BBVA",
+    "Trasferimento Trade Republic",
+  ]) {
+    expect(suggestClassification(text, "", "-12", "a", []).movementKind).toBe(
+      "expense",
+    );
+    expect(suggestClassification(text, "", "12", "a", []).movementKind).toBe(
+      "income",
+    );
+  }
+  expect(
+    suggestClassification("Bonifico", "Trasferimenti", "12", "a", [])
+      .movementKind,
+  ).toBe("transfer");
+  expect(suggestClassification("Bonifico", "", "0", "a", []).movementKind).toBe(
+    "review",
+  );
 });

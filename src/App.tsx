@@ -1118,6 +1118,7 @@ function MovementForm({
     [draftKind, setDraftKind] = useState(
       initial ? directionOf(initial) : "expense",
     );
+  const [kindChosen, setKindChosen] = useState(!!initial);
   let signNote = "";
   try {
     signNote = signExplanation(draftKind, amount(draftAmount));
@@ -1188,7 +1189,16 @@ function MovementForm({
           inputMode="decimal"
           required
           value={draftAmount}
-          onChange={(e) => setDraftAmount(e.target.value)}
+          onChange={(e) => {
+            setDraftAmount(e.target.value);
+            try {
+              const n = new Decimal(amount(e.target.value));
+              if (!kindChosen)
+                setDraftKind(
+                  n.gt(0) ? "income" : n.lt(0) ? "expense" : "review",
+                );
+            } catch {}
+          }}
           placeholder="-45,50 per una uscita; 100 per un’entrata"
         />
       </label>
@@ -1206,7 +1216,10 @@ function MovementForm({
         <select
           name="kind"
           value={draftKind}
-          onChange={(e) => setDraftKind(e.target.value as typeof draftKind)}
+          onChange={(e) => {
+            setKindChosen(true);
+            setDraftKind(e.target.value as typeof draftKind);
+          }}
         >
           {Object.entries(selectableMovementKinds).map(([k, v]) => (
             <option key={k} value={k}>
@@ -1385,8 +1398,9 @@ function RuleManager({
       <h2>Regole automatiche</h2>
       <p>
         Il testo viene cercato nella descrizione, senza distinguere accenti e
-        maiuscole. Regole in contrasto si astengono e assegnano Da verificare.
-        Le correzioni manuali restano prioritarie.
+        maiuscole. Regole in contrasto lasciano la categoria da assegnare. Il
+        tipo automatico segue il segno dell’importo, salvo un tipo scelto
+        esplicitamente nelle regole. Le correzioni manuali restano prioritarie.
       </p>
       {(store.rules || []).map((r) => (
         <div className="bb-rule" key={r.id}>

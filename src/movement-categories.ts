@@ -48,16 +48,7 @@ export function kindOf(m: Movement): MovementKind {
     return "transfer";
   // Un flusso contabile interno noto non è una spesa o un'entrata.
   if (m.performanceFlow !== undefined) return "transfer";
-  const text = normalizeText(operationOf(m) + " " + categoryOf(m));
-  if (/stipendi|stipendio|pensione/.test(text))
-    return new Decimal(m.amount).gte(0) ? "income" : "expense";
-  if (
-    /bonifico|giroconto|ricarica|trasferimento|revolut|trade republic|bbva/.test(
-      text,
-    )
-  )
-    return "review";
-  return new Decimal(m.amount).lt(0) ? "expense" : "income";
+  return automaticKind(m.amount);
 }
 /** Ispirato ai suggerimenti di BauSplit: parole intere, migliori precedenti,
  * nessun suggerimento in caso di parità. Solo correzioni esplicite dello stesso conto. */
@@ -114,21 +105,12 @@ export function suggestClassification(
   if (winner)
     return {
       category: winner.category,
-      movementKind: winner.movementKind,
+      movementKind: automaticKind(amount, winner.category),
       categoryOrigin: "history" as const,
     };
-  const draft: Movement = {
-    id: "",
-    assetId: account,
-    date: "",
-    amount,
-    currency: "EUR",
-    description: operation,
-    category: bankCategory || "Da categorizzare",
-  };
   return {
-    category: bankCategory || "Da categorizzare",
-    movementKind: kindOf(draft),
+    category: canonicalCategory(bankCategory || "Da categorizzare"),
+    movementKind: automaticKind(amount, bankCategory),
     categoryOrigin: "bank" as const,
   };
 }
@@ -227,4 +209,11 @@ export function editClassification(
     next.movementKind = new Decimal(m.amount).lt(0) ? "expense" : "income";
   if (m.transferId) next.movementKind = "transfer";
   return next;
+}
+
+/** Automatic direction is always from the signed cash amount; manual overrides remain explicit. */
+export function automaticKind(value: string, category = ""): MovementKind {
+  if (canonicalCategory(category) === "Trasferimenti") return "transfer";
+  const n = new Decimal(value);
+  return n.gt(0) ? "income" : n.lt(0) ? "expense" : "review";
 }
