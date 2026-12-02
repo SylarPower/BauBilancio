@@ -120,7 +120,7 @@ export default function App({
     }
   }
   function update(next: Store) {
-    void save(next).catch(() => {});
+    return save(next);
   }
   async function reload() {
     if (busy.current) return;

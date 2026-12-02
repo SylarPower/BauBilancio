@@ -52,3 +52,7 @@ BAU_BASE_PATH=/BauBilancio/ BAU_PAGES_SMOKE=1 BAU_TEST_PRODUCTION=1 BAU_USE_PACK
 ### Rifinitura identità e interazioni
 
 Logo vettoriale e icone PNG coerenti (favicon, Apple Touch, PWA); nessun ingresso demo nell’app. Filtri chiusi inizialmente con conteggio filtri attivi e valuta sempre visibili. Modifica tramite matita con nome accessibile e area di tocco 44×44 px, senza una riga dedicata. Paginazione solo con più pagine. La suite aggiornata passa 97 test unitari e 40 test browser, più lo smoke test Pages separato. I dati sintetici sono usati dai test tramite Firebase simulato, non da un accesso demo nell’interfaccia.
+
+### Verifica movimenti e importi
+
+Registro con contatore Da verificare per valuta, scorciatoia che rimuove gli altri filtri, etichette sulle righe e selezione multipla (singole righe o pagina, massimo 40 per pagina). Anteprima e conferma per tipo/categoria, nessuna modifica massiva a importi, date o conti; tipo protetto per trasferimenti collegati. Selezione azzerata al cambio filtri o al salvataggio. Filtri importo minimo/massimo inclusivi e con segno, con Decimal e validazione, anche per grafici e confronto mensile. Verifica aggiornata: 97 test unitari, 44 browser più smoke Pages separato. Firebase resta simulato nei test.

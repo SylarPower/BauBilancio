@@ -2,8 +2,8 @@ import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
-import { useState } from "react";
-import type { Store, Movement } from "./model";
+import { useEffect, useState } from "react";
+import { parseNumber, type Store, type Movement } from "./model";
 import {
   categoryOf,
   normalizeText,
@@ -26,7 +26,7 @@ export default function Movements({
   view?: "register" | "insights";
   catalog?: string[];
   store: Store;
-  onSave: (s: Store) => void;
+  onSave: (s: Store) => void | Promise<void>;
   onImport: () => void;
 }) {
   const [search, setSearch] = useState(""),
@@ -37,6 +37,49 @@ export default function Movements({
     [to, setTo] = useState(""),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
+  const [minAmount, setMinAmount] = useState(""),
+    [maxAmount, setMaxAmount] = useState("");
+  const [selected, setSelected] = useState<string[]>([]),
+    [bulkKind, setBulkKind] = useState(""),
+    [bulkCategory, setBulkCategory] = useState(""),
+    [previewBulk, setPreviewBulk] = useState(false),
+    [bulkBusy, setBulkBusy] = useState(false),
+    [bulkError, setBulkError] = useState("");
+  useEffect(() => {
+    setSelected([]);
+    setPreviewBulk(false);
+    setBulkError("");
+  }, [
+    search,
+    account,
+    kind,
+    category,
+    from,
+    to,
+    currency,
+    minAmount,
+    maxAmount,
+    store.movements,
+  ]);
+  function bound(value: string) {
+    try {
+      return value.trim() ? new Decimal(parseNumber(value)) : null;
+    } catch {
+      return undefined;
+    }
+  }
+  const lower = bound(minAmount),
+    upper = bound(maxAmount);
+  const amountError =
+    lower === undefined || upper === undefined
+      ? "Inserisci importi validi."
+      : lower && upper && lower.gt(upper)
+        ? "L’importo minimo deve essere minore o uguale al massimo."
+        : "";
+  const inRange = (m: Movement) =>
+    !amountError &&
+    (!lower || new Decimal(m.amount).gte(lower)) &&
+    (!upper || new Decimal(m.amount).lte(upper));
   const filtered = store.movements
     .filter(
       (m) =>
@@ -44,6 +87,7 @@ export default function Movements({
         (!kind || kindOf(m) === kind) &&
         (!category || categoryOf(m) === category) &&
         m.currency === currency &&
+        inRange(m) &&
         (!from || m.date >= from) &&
         (!to || m.date <= to) &&
         normalizeText(
@@ -85,6 +129,7 @@ export default function Movements({
       (!kind || kindOf(m) === kind) &&
       (!category || categoryOf(m) === category) &&
       m.currency === currency &&
+      inRange(m) &&
       normalizeText(
         m.description + " " + categoryOf(m) + " " + m.amount,
       ).includes(normalizeText(search)),
@@ -107,7 +152,9 @@ export default function Movements({
         manualEdited: !!next.movements.find((m) => m.id === id)?.importId,
       },
     );
-    onSave(next);
+    void Promise.resolve(onSave(next)).catch((e) =>
+      setBulkError((e as Error).message),
+    );
   }
   const activeFilters = [
     search,
@@ -116,6 +163,8 @@ export default function Movements({
     category,
     from,
     to,
+    minAmount,
+    maxAmount,
     currency !== "EUR" ? currency : "",
   ].filter(Boolean).length;
   const max = Math.max(0, Math.ceil(filtered.length / 40) - 1),
@@ -212,6 +261,24 @@ export default function Movements({
               />
             </label>
             <label>
+              Importo minimo
+              <input
+                inputMode="decimal"
+                value={minAmount}
+                onChange={(e) => setMinAmount(e.target.value)}
+                placeholder="Es. -100,00"
+              />
+            </label>
+            <label>
+              Importo massimo
+              <input
+                inputMode="decimal"
+                value={maxAmount}
+                onChange={(e) => setMaxAmount(e.target.value)}
+                placeholder="Es. -20,00"
+              />
+            </label>
+            <label>
               Valuta
               <select
                 value={currency}
@@ -228,6 +295,15 @@ export default function Movements({
               </select>
             </label>
           </div>
+          <p className="field-note">
+            Importi con segno, estremi inclusi, nella valuta selezionata. Lascia
+            un estremo vuoto per non limitarlo.
+          </p>
+          {amountError && (
+            <p role="alert" className="error">
+              {amountError}
+            </p>
+          )}
           {from && to && from > to && (
             <p role="alert">La data iniziale deve precedere quella finale.</p>
           )}
@@ -242,6 +318,8 @@ export default function Movements({
               setFrom("");
               setTo("");
               setCurrency("EUR");
+              setMinAmount("");
+              setMaxAmount("");
               setPage(0);
             }}
           >
@@ -286,8 +364,9 @@ export default function Movements({
                 ? "Mesi di calendario completi"
                 : "Mese parziale, confronto fino allo stesso giorno (limitato alla durata del mese)"}
               . Questo confronto usa conto, valuta, tipo, categoria e ricerca;
-              la data iniziale non lo restringe. La presenza di righe non
-              certifica la completezza dell’estratto.
+              importo minimo e massimo sono inclusi, mentre la data iniziale non
+              lo restringe. La presenza di righe non certifica la completezza
+              dell’estratto.
             </p>
             {!nowRows.length || !beforeRows.length ? (
               <p>
@@ -339,12 +418,245 @@ export default function Movements({
             Correggi categoria e tipo direttamente qui. Le tue correzioni
             restano prioritarie nelle importazioni successive.
           </p>
+          <div className="review-banner">
+            <div>
+              <strong>
+                {
+                  store.movements.filter(
+                    (m) => kindOf(m) === "review" && m.currency === currency,
+                  ).length
+                }{" "}
+                da verificare · {currency}
+              </strong>
+              <p>
+                Esclusi da entrate e spese finché non scegli il tipo corretto.
+                Il saldo del conto li include.
+              </p>
+            </div>
+            <button
+              className="secondary"
+              onClick={() => {
+                setKind("review");
+                setSearch("");
+                setAccount("");
+                setCategory("");
+                setFrom("");
+                setTo("");
+                setMinAmount("");
+                setMaxAmount("");
+                setPage(0);
+              }}
+            >
+              Mostra da verificare
+            </button>
+          </div>
+          <fieldset disabled={bulkBusy} className="bulk-tools online-workspace">
+            <legend>Modifica più movimenti</legend>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={
+                  filtered.slice(current * 40, (current + 1) * 40).length > 0 &&
+                  filtered
+                    .slice(current * 40, (current + 1) * 40)
+                    .every((m) => selected.includes(m.id))
+                }
+                onChange={(e) => {
+                  const ids = filtered
+                    .slice(current * 40, (current + 1) * 40)
+                    .map((m) => m.id);
+                  setSelected((old) =>
+                    e.target.checked
+                      ? [...new Set([...old, ...ids])]
+                      : old.filter((id) => !ids.includes(id)),
+                  );
+                  setPreviewBulk(false);
+                }}
+              />
+              Seleziona questa pagina (massimo 40)
+            </label>
+            <p>
+              {
+                selected.filter((id) => filtered.some((m) => m.id === id))
+                  .length
+              }{" "}
+              selezionati. Cambiare filtri azzera la selezione.
+            </p>
+            {selected.length > 0 && (
+              <>
+                <div className="bulk-grid">
+                  <label>
+                    Tipo per selezionati
+                    <select
+                      value={bulkKind}
+                      onChange={(e) => {
+                        setBulkKind(e.target.value);
+                        setPreviewBulk(false);
+                      }}
+                    >
+                      <option value="">Non cambiare</option>
+                      {Object.entries(movementKinds).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Categoria per selezionati
+                    <select
+                      value={bulkCategory}
+                      onChange={(e) => {
+                        setBulkCategory(e.target.value);
+                        setPreviewBulk(false);
+                      }}
+                    >
+                      <option value="">Non cambiare</option>
+                      {catalog.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="form-actions">
+                  <button
+                    className="secondary"
+                    disabled={!selected.length || (!bulkKind && !bulkCategory)}
+                    onClick={() => {
+                      setBulkError("");
+                      setPreviewBulk(true);
+                    }}
+                  >
+                    Anteprima modifiche
+                  </button>
+                  <button
+                    className="text-button"
+                    disabled={!selected.length}
+                    onClick={() => {
+                      setSelected([]);
+                      setPreviewBulk(false);
+                    }}
+                  >
+                    Annulla selezione
+                  </button>
+                </div>
+                {previewBulk && (
+                  <section
+                    className="bulk-preview"
+                    aria-label="Anteprima modifiche massive"
+                  >
+                    <h3>Controlla prima di confermare</h3>
+                    <p>
+                      {
+                        selected.filter((id) =>
+                          filtered.some((m) => m.id === id),
+                        ).length
+                      }{" "}
+                      movimenti. Tipo:{" "}
+                      {bulkKind
+                        ? movementKinds[bulkKind as MovementKind]
+                        : "invariato"}
+                      . Categoria: {bulkCategory || "invariata"}. Importi, date
+                      e conti restano invariati. I tipi dei trasferimenti
+                      collegati non vengono cambiati; le categorie sì.
+                    </p>
+                    <ul>
+                      {filtered
+                        .filter((m) => selected.includes(m.id))
+                        .map((m) => (
+                          <li key={m.id}>
+                            {m.date} ·{" "}
+                            {hidden
+                              ? "Descrizione nascosta"
+                              : m.description.split("\n")[0]}{" "}
+                            · {format(m.amount)} · {movementKinds[kindOf(m)]} →{" "}
+                            {bulkKind && !m.transferId
+                              ? movementKinds[bulkKind as MovementKind]
+                              : movementKinds[kindOf(m)]}{" "}
+                            · {categoryOf(m)} → {bulkCategory || categoryOf(m)}
+                          </li>
+                        ))}
+                    </ul>
+                    <button
+                      className="primary"
+                      onClick={async () => {
+                        setBulkBusy(true);
+                        setBulkError("");
+                        try {
+                          const next = structuredClone(store);
+                          next.movements = next.movements.map((m) =>
+                            selected.includes(m.id) &&
+                            (bulkCategory || (bulkKind && !m.transferId)) &&
+                            filtered.some((x) => x.id === m.id)
+                              ? {
+                                  ...m,
+                                  ...(bulkKind && !m.transferId
+                                    ? { movementKind: bulkKind as MovementKind }
+                                    : {}),
+                                  ...(bulkCategory
+                                    ? { category: bulkCategory }
+                                    : {}),
+                                  categoryOrigin: "manual",
+                                  manualEdited: !!m.importId,
+                                }
+                              : m,
+                          );
+                          await onSave(next);
+                          setSelected([]);
+                          setPreviewBulk(false);
+                        } catch (e) {
+                          setBulkError((e as Error).message);
+                        } finally {
+                          setBulkBusy(false);
+                        }
+                      }}
+                    >
+                      {bulkBusy
+                        ? "Salvataggio…"
+                        : "Conferma modifiche selezionate"}
+                    </button>
+                    <button
+                      className="text-button"
+                      onClick={() => setPreviewBulk(false)}
+                    >
+                      Torna alla selezione
+                    </button>
+                  </section>
+                )}
+              </>
+            )}
+          </fieldset>
+          {bulkError && (
+            <p role="alert" className="error">
+              {bulkError}
+            </p>
+          )}
           {filtered.slice(current * 40, (current + 1) * 40).map((m) => (
             <article
-              className={`movement-row${onEdit ? " has-edit" : ""}`}
+              className={`movement-row${onEdit ? " has-edit" : ""}${kindOf(m) === "review" ? " needs-review" : ""}`}
               key={m.id}
             >
               <div>
+                <label className="check-label movement-select">
+                  <input
+                    type="checkbox"
+                    aria-label={`Seleziona movimento ${m.description.split("\n")[0]}`}
+                    checked={selected.includes(m.id)}
+                    disabled={bulkBusy}
+                    onChange={(e) => {
+                      setSelected((old) =>
+                        e.target.checked
+                          ? [...old, m.id]
+                          : old.filter((id) => id !== m.id),
+                      );
+                      setPreviewBulk(false);
+                    }}
+                  />
+                  Seleziona
+                  {kindOf(m) === "review" && (
+                    <span className="review-badge">Da verificare</span>
+                  )}
+                </label>
                 <small>
                   {m.date.split("-").reverse().join("/")} ·{" "}
                   {store.assets.find((a) => a.id === m.assetId)?.name}
