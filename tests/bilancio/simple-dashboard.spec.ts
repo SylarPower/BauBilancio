@@ -13,6 +13,7 @@ async function start(page: any) {
     ["2026-02-10", "-10", "expense"],
     ["2026-02-10", "100", "income"],
     ["2026-01-10", "1000", "income"],
+    ["2026-01-10", "-5", "expense"],
   ].map(([date, amount, movementKind], i) => ({
     id: String(i),
     assetId: s.assets[0].id,
@@ -68,9 +69,9 @@ for (const width of [320, 1440])
     await page.locator(".balance-controls > summary").click();
     await expect(
       page.getByRole("combobox", { name: "Periodo", exact: true }),
-    ).toHaveValue("month");
-    await expect(page.locator(".movement-summary")).toContainText("200,00");
-    await expect(page.locator(".movement-summary")).toContainText("20,00");
+    ).toHaveValue("previous-month");
+    await expect(page.locator(".movement-summary")).toContainText("100,00");
+    await expect(page.locator(".movement-summary")).toContainText("10,00");
     await expect(page.locator(".movement-summary")).toContainText("100%");
     await page
       .getByRole("combobox", { name: "Periodo", exact: true })
@@ -108,10 +109,12 @@ for (const width of [320, 1440])
       "open",
       "",
     );
-    await expect(summary.getByLabel("Variazione entrate")).toHaveText("+100%");
+    await expect(summary).toContainText("2026-02-01 — 2026-02-28");
+    await expect(summary).toContainText("+100,00");
+    await expect(summary.getByLabel("Variazione entrate")).toHaveText("-90%");
     await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
     await expect(summary.getByLabel("Variazione differenza")).toHaveText(
-      "+100%",
+      "-91%",
     );
     await expect(
       page.getByRole("heading", { name: "Rispetto al periodo precedente" }),
@@ -149,4 +152,51 @@ for (const width of [320, 1440])
     await page.getByRole("button", { name: "Nascondi importi" }).click();
     await expect(summary).not.toContainText("100%");
     await expect(summary.getByLabel("Variazione entrate")).toHaveText("•••%");
+  });
+
+for (const width of [320, 1440])
+  test(`category drilldown keeps context and restores the overview ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    const s = structuredClone(cloud.document!);
+    s.movements.push({
+      id: "extra",
+      assetId: s.assets[0].id,
+      date: "2026-02-15",
+      amount: "-30",
+      currency: "EUR",
+      description: "Test categoria",
+      category: "Tempo libero",
+      movementKind: "expense",
+    });
+    cloud.remote = s;
+    await page.reload();
+    const categories = page.locator(".category-chart-list");
+    await expect(categories.locator("button")).toHaveCount(2);
+    await expect(page.locator(".movement-summary")).toContainText("-40,00");
+    const chart = page.locator(".overview-chart");
+    await chart.locator("details > summary").click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    await categories.getByRole("button", { name: /Alimentari/ }).click();
+    await expect(categories.locator("button")).toHaveCount(2);
+    await expect(
+      categories.getByRole("button", { name: /Alimentari/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(chart.locator("tbody")).toContainText("-10,00");
+    await expect(page.locator(".balance-controls")).not.toHaveAttribute(
+      "open",
+      "",
+    );
+    await page
+      .getByRole("button", { name: "Tutte le categorie", exact: true })
+      .click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    await expect(page.locator(".active-category")).toHaveCount(0);
+    await categories.getByRole("button", { name: /Tempo libero/ }).click();
+    await expect(chart.locator("tbody")).toContainText("-30,00");
+    await categories.getByRole("button", { name: /Tempo libero/ }).click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    expect(cloud.writes).toBe(0);
   });

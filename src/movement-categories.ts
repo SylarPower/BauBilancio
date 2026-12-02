@@ -8,7 +8,6 @@ export const movementKinds = {
   income: "Entrata",
   expense: "Uscita",
   transfer: "Trasferimento",
-  review: "Da verificare",
 } as const;
 export type MovementKind = keyof typeof movementKinds;
 export const normalizeText = (s: string) =>
@@ -37,16 +36,30 @@ export function operationOf(m: Movement) {
 }
 export function categoryOf(m: Movement) {
   if (m.transferId || m.movementKind === "transfer") return "Trasferimenti";
-  if (m.category) return canonicalCategory(m.category);
+  if (m.movementKind === "review") return "Da categorizzare";
+  if (m.category)
+    return canonicalCategory(
+      m.category,
+      m.movementKind === "expense"
+        ? "-1"
+        : m.movementKind === "income"
+          ? "1"
+          : m.amount,
+    );
   return approvedBankCategory(
     m.bank?.category ||
       m.description.match(/Categoria Fideuram: (.+)/)?.[1]?.trim() ||
       "",
+    m.movementKind === "expense"
+      ? "-1"
+      : m.movementKind === "income"
+        ? "1"
+        : m.amount,
   );
 }
 export function kindOf(m: Movement): MovementKind {
   if (m.transferId || categoryOf(m) === "Trasferimenti") return "transfer";
-  if (m.movementKind) return m.movementKind;
+  if (m.movementKind && m.movementKind !== "review") return m.movementKind;
   if (m.description === "Trasferimento interno" && !m.importId)
     return "transfer";
   // Un flusso contabile interno noto non è una spesa o un'entrata.
@@ -112,7 +125,7 @@ export function suggestClassification(
       categoryOrigin: "history" as const,
     };
   return {
-    category: approvedBankCategory(bankCategory),
+    category: approvedBankCategory(bankCategory, amount),
     movementKind: automaticKind(amount, bankCategory),
     categoryOrigin: "bank" as const,
   };
@@ -121,21 +134,18 @@ export function movementSummary(movements: Movement[]) {
   let income = new Decimal(0),
     expense = new Decimal(0),
     transfers = 0,
-    review = 0;
+    uncategorized = 0;
   const categories = new Map<string, Decimal>(),
     months = new Map<string, { income: Decimal; expense: Decimal }>();
   for (const m of movements) {
     const kind = kindOf(m),
       amount = new Decimal(m.amount),
       month = m.date.slice(0, 7);
-    if (kind === "review") {
-      review++;
-      continue;
-    }
     if (kind === "transfer") {
       transfers++;
       continue;
     }
+    if (categoryOf(m) === "Da categorizzare") uncategorized++;
     const entry = months.get(month) || {
       income: new Decimal(0),
       expense: new Decimal(0),
@@ -157,7 +167,7 @@ export function movementSummary(movements: Movement[]) {
     expense,
     balance: income.sub(expense),
     transfers,
-    review,
+    uncategorized,
     categories: [...categories].sort((a, b) => b[1].cmp(a[1])),
     months: [...months].sort((a, b) => a[0].localeCompare(b[0])),
   };
@@ -180,7 +190,6 @@ export function signExplanation(kind: string, value: string) {
 export const selectableMovementKinds = {
   income: "Entrata",
   expense: "Uscita",
-  review: "Da verificare",
 } as const;
 export function directionOf(m: Movement): MovementKind {
   return kindOf(m) === "transfer"
@@ -198,6 +207,7 @@ export function editClassification(
     : categoryOf(m);
   const next = {
     ...m,
+    movementKind: kindOf(m),
     ...fields,
     category: m.transferId ? "Trasferimenti" : category,
     categoryOrigin: "manual" as const,
@@ -218,5 +228,5 @@ export function editClassification(
 export function automaticKind(value: string, category = ""): MovementKind {
   if (canonicalCategory(category) === "Trasferimenti") return "transfer";
   const n = new Decimal(value);
-  return n.gt(0) ? "income" : n.lt(0) ? "expense" : "review";
+  return n.lt(0) ? "expense" : "income";
 }

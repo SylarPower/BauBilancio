@@ -18,7 +18,7 @@ export function emptyBilancio(): Store {
   return {
     ...empty(),
     bilancioVersion: 1,
-    categoryCatalogVersion: 2,
+    categoryCatalogVersion: 3,
     customCategories: [],
     rules: [],
   };
@@ -93,11 +93,13 @@ export function classify(s: Store, m: Movement) {
   if (choices.size === 1) {
     const r = matches[0];
     return {
-      category: canonicalCategory(r.category),
+      category: canonicalCategory(r.category, r.kind === "income" ? "1" : "-1"),
       movementKind:
         canonicalCategory(r.category) === "Trasferimenti"
           ? ("transfer" as const)
-          : r.kind,
+          : r.kind === "review"
+            ? automaticKind(m.amount)
+            : r.kind,
       categoryOrigin: "history" as const,
     };
   }

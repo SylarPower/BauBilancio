@@ -34,7 +34,8 @@ export function isStore(input: unknown): input is Store {
       return false;
     if (
       s.categoryCatalogVersion !== undefined &&
-      s.categoryCatalogVersion !== 2
+      s.categoryCatalogVersion !== 2 &&
+      s.categoryCatalogVersion !== 3
     )
       return false;
     if (s.bilancioVersion !== undefined && s.bilancioVersion !== 1)

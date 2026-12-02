@@ -71,7 +71,7 @@ test("category consolidation requires preview then confirmation, old labels not 
   ).toHaveCount(0);
   await page.getByText("Quale categoria scegliere?", { exact: true }).click();
   await expect(page.locator(".category-help")).toContainText(
-    "Intera rata pagata",
+    "intera rata del mutuo",
   );
 });
 test("positive expense and negative income clearly explained without changing signed cash amounts", async ({
@@ -158,16 +158,16 @@ test("approved legacy catalogue upgrade keeps cash and raw labels, no write on l
     .getByRole("button", { name: "Movimenti", exact: true })
     .click();
   const category = page.getByLabel("Categoria del movimento");
-  await expect(category).toHaveValue("Mobilità");
+  await expect(category).toHaveValue("Trasporti");
   const labels = await category.locator("option").allTextContents();
-  expect(labels).toHaveLength(24);
-  expect(labels).not.toContain("Trasporti");
-  expect(labels).not.toContain("Shopping");
+  expect(labels).toHaveLength(19);
+  expect(labels).not.toContain("Mobilità");
+  expect(labels).toContain("Shopping");
   await category.selectOption("Alimentari");
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();
-  expect(cloud.document?.categoryCatalogVersion).toBe(2);
+  expect(cloud.document?.categoryCatalogVersion).toBe(3);
   expect(cloud.document?.customCategories).toEqual([]);
   expect(cloud.document?.movements[0]).toMatchObject({
     amount: "-12",

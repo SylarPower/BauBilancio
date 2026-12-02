@@ -91,3 +91,18 @@ Il marcatore `categoryCatalogVersion: 2` applica una sola volta il catalogo appr
 Le etichette bancarie non popolano più i menu; solo catalogo e categorie create esplicitamente. Nuove etichette sconosciute → Da categorizzare, senza perdere il tipo Entrata/Uscita dal segno. Non occorre cancellare i conti o i saldi per sostituire i movimenti.
 
 Bilancio mostra subito i totali con variazioni percentuali interne, dati mancanti e precedente zero distinti. Nessuna card di confronto separata. Periodo, confronto e filtri chiusi in un disclosure secondario. Hero compatto, segni centrati in cerchi fissi, grafico a singolo periodo più leggibile e testi ripetuti rimossi. Test: 114 unitari, 62 browser in esecuzione completa, smoke Pages separato; backend simulato, non certificazione di un backend reale.
+
+### Tipi definitivi e mese precedente (aggiornamento)
+Nell’interfaccia esistono solo Entrata e Uscita; Trasferimenti rimane una categoria con contabilizzazione dedicata. Rimosso il tipo Da verificare. Da categorizzare è solo una categoria: questi movimenti contribuiscono a entrate, uscite e grafici. Il filtro rapido, i conteggi e i badge usano tale categoria e non il tipo.
+
+Gli archivi legacy con `movementKind: review` vengono normalizzati in memoria dal segno, assegnando Da categorizzare salvo trasferimenti espliciti. Nessuna scrittura al login: persistenza al successivo salvataggio esplicito. Le vecchie regole che assegnavano review vengono rimosse: non devono rigenerare tipi obsoleti. Lo schema accetta review soltanto per leggere i dati storici. Importi zero: direzione convenzionale Entrata, contributo zero, nessun tipo incerto. Correzioni manuali di rimborsi e storni conservate.
+
+Bilancio si apre sul mese precedente completo e lo confronta con il mese completo ancora prima. Mese corrente e intervalli personalizzati restano selezionabili nel pannello chiuso. Verifica: 115 unitari e 62 browser in esecuzione completa; backend simulato. Nessuna modifica amministrativa ai dati reali.
+
+### Selezione categorie nei grafici
+La ripartizione mantiene tutte le categorie del periodo (e gli altri filtri), anche durante il dettaglio di una categoria. La selezione evidenzia la voce, filtra riepilogo/andamento/confronto e mostra il comando Tutte le categorie; un secondo clic sulla stessa voce annulla la selezione. Nessun salto né apertura automatica dei filtri. Regressioni verificate su 320 e 1440 px con tabella del grafico e ripristino dei totali; nessuna scrittura online. Ulteriore revisione dei nomi/accorpamenti categorie ancora in attesa di conferma.
+
+### Catalogo sintetico confermato (versione 3)
+19 voci alfabetiche, comprese le due di servizio. Interessi, dividendi e affitti ricevuti resta una categoria autonoma, non confluisce in Altre entrate. Affitto/Mutuo → Affitto o mutuo; Abbigliamento → Shopping; Altri acquisti e servizi/Assicurazioni → Altre uscite; Bollette e connessioni/Abbonamenti → Bollette e abbonamenti; Mobilità → Trasporti; Casa e manutenzione → Casa; Salute e cura personale → Salute; Viaggi e vacanze → Viaggi; imposte e commissioni → Tasse e commissioni. Regali ricevuti → Altre entrate, effettuati → Altre uscite, mantenendo i tipi manuali di rimborso.
+
+Migrazione v2→v3 di categorie, regole e categorie personalizzate equivalenti: preserva dati finanziari e categorie personalizzate effettive. Nessuna scrittura all’accesso; persistenza su salvataggio esplicito. Schema retrocompatibile con v2. Test 117 unitari, suite browser completa con 63 pass e 1 asserzione di testo obsoleta aggiornata/rieseguita; smoke Pages separato. Servizio simulato nei browser, nessuna verifica reale del backend.
