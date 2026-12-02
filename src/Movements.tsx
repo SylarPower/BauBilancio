@@ -1,5 +1,8 @@
+import Decimal from "decimal.js";
+import MovementInsights from "./MovementInsights";
+import { movementCatalog } from "./movement-catalog";
 import { useState } from "react";
-import type { Store } from "./model";
+import type { Store, Movement } from "./model";
 import {
   categoryOf,
   normalizeText,
@@ -13,8 +16,14 @@ export default function Movements({
   onSave,
   onImport,
   hidden = false,
+  onEdit,
+  view = "register",
+  catalog: providedCatalog,
 }: {
   hidden?: boolean;
+  onEdit?: (m: Movement) => void;
+  view?: "register" | "insights";
+  catalog?: string[];
   store: Store;
   onSave: (s: Store) => void;
   onImport: () => void;
@@ -41,6 +50,7 @@ export default function Movements({
         ).includes(normalizeText(search)),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
+  const catalog = providedCatalog || movementCatalog(store.movements);
   const summary = movementSummary(filtered),
     format = (n: { toString: () => string }) =>
       hidden
@@ -49,12 +59,52 @@ export default function Movements({
             style: "currency",
             currency,
           }).format(Number(n.toString()));
+  const anchor = to || new Date().toISOString().slice(0, 10),
+    month = anchor.slice(0, 7),
+    first = month + "-01";
+  const d = new Date(first + "T12:00:00Z");
+  d.setUTCMonth(d.getUTCMonth() - 1);
+  const previous = d.toISOString().slice(0, 7);
+  const lastDay = new Date(
+    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
+  ).getUTCDate();
+  const complete = anchor.endsWith(String(lastDay).padStart(2, "0"));
+  const prevDays = new Date(
+    Date.UTC(Number(previous.slice(0, 4)), Number(previous.slice(5, 7)), 0),
+  ).getUTCDate();
+  const priorEnd =
+    previous +
+    "-" +
+    String(
+      complete ? prevDays : Math.min(Number(anchor.slice(8)), prevDays),
+    ).padStart(2, "0");
+  const comparisonRows = store.movements.filter(
+    (m) =>
+      (!account || m.assetId === account) &&
+      (!kind || kindOf(m) === kind) &&
+      (!category || categoryOf(m) === category) &&
+      m.currency === currency &&
+      normalizeText(
+        m.description + " " + categoryOf(m) + " " + m.amount,
+      ).includes(normalizeText(search)),
+  );
+  const nowRows = comparisonRows.filter(
+      (m) => m.date >= first && m.date <= anchor,
+    ),
+    beforeRows = comparisonRows.filter(
+      (m) => m.date >= previous + "-01" && m.date <= priorEnd,
+    );
+  const nowSummary = movementSummary(nowRows),
+    beforeSummary = movementSummary(beforeRows);
   function change(id: string, fields: object) {
     const next = structuredClone(store);
     Object.assign(
       next.movements.find((m) => m.id === id)!,
       fields,
-      { categoryOrigin: "manual" },
+      {
+        categoryOrigin: "manual",
+        manualEdited: !!next.movements.find((m) => m.id === id)?.importId,
+      },
     );
     onSave(next);
   }
@@ -171,137 +221,196 @@ export default function Movements({
           Azzera filtri
         </button>
       </section>
-      <section className="card content-card movement-summary">
-        <h2>Nel periodo e nei filtri selezionati</h2>
-        <div className="movement-metrics">
-          <p>
-            Entrate
-            <strong className="movement-total">{format(summary.income)}</strong>
-          </p>
-          <p>
-            Spese nette
-            <strong className="movement-total">
-              {format(summary.expense)}
-            </strong>
-          </p>
-          <p>
-            Differenza
-            <strong className="movement-total">
-              {format(summary.balance)}
-            </strong>
-          </p>
-        </div>
-        <p>
-          {summary.transfers} trasferimenti · {summary.review} da verificare ·
-          Importi nominali, non ponderati per quota di possesso. Nessuna
-          conversione tra valute.
-        </p>
-        <details>
-          <summary>Spese per categoria e andamento mensile</summary>
-          {summary.categories.map(([c, n]) => (
-            <p key={c}>
-              {c}: <strong>{format(n)}</strong>
+      {view === "insights" && (
+        <>
+          <section className="card content-card movement-summary">
+            <h2>Nel periodo e nei filtri selezionati</h2>
+            <div className="movement-metrics">
+              <p>
+                Entrate
+                <strong className="movement-total">
+                  {format(summary.income)}
+                </strong>
+              </p>
+              <p>
+                Spese nette
+                <strong className="movement-total">
+                  {format(summary.expense)}
+                </strong>
+              </p>
+              <p>
+                Differenza
+                <strong className="movement-total">
+                  {format(summary.balance)}
+                </strong>
+              </p>
+            </div>
+            <p>
+              {summary.transfers} trasferimenti · {summary.review} da verificare
+              · Importi nominali. Nessuna conversione tra valute.
             </p>
+          </section>
+          <section className="card content-card">
+            <h2>Confronto con il mese precedente</h2>
+            <p>
+              {first} — {anchor} rispetto a {previous}-01 — {priorEnd}.{" "}
+              {complete
+                ? "Mesi di calendario completi"
+                : "Mese parziale, confronto fino allo stesso giorno (limitato alla durata del mese)"}
+              . Questo confronto usa conto, valuta, tipo, categoria e ricerca;
+              la data iniziale non lo restringe. La presenza di righe non
+              certifica la completezza dell’estratto.
+            </p>
+            {!nowRows.length || !beforeRows.length ? (
+              <p>
+                Dati assenti in almeno uno dei periodi: confronto non
+                disponibile, non zero.
+              </p>
+            ) : (
+              <div className="movement-metrics">
+                {[
+                  ["Entrate", nowSummary.income, beforeSummary.income],
+                  ["Spese nette", nowSummary.expense, beforeSummary.expense],
+                ].map(([label, a, b]) => (
+                  <p key={String(label)}>
+                    {String(label)}
+                    <strong>
+                      {format(a as Decimal)} · prima {format(b as Decimal)}
+                    </strong>
+                    <span>
+                      Variazione{" "}
+                      {format(
+                        new Decimal((a as Decimal).toString()).sub(
+                          (b as Decimal).toString(),
+                        ),
+                      )}
+                    </span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </section>
+          <MovementInsights
+            movements={filtered}
+            hidden={hidden}
+            currency={currency}
+            onCategory={(c) => {
+              setCategory(c);
+              setPage(0);
+            }}
+          />
+        </>
+      )}
+      {view === "register" && (
+        <section className="card content-card movement-register">
+          <h2>{filtered.length} movimenti</h2>
+          <p>
+            Correggi categoria e tipo direttamente qui. Le tue correzioni
+            restano prioritarie nelle importazioni successive.
+          </p>
+          {filtered.slice(current * 40, (current + 1) * 40).map((m) => (
+            <article className="movement-row" key={m.id}>
+              <div>
+                <small>
+                  {m.date.split("-").reverse().join("/")} ·{" "}
+                  {store.assets.find((a) => a.id === m.assetId)?.name}
+                </small>
+                <strong className="movement-description">
+                  {m.bank?.operation || m.description.split("\n")[0]}
+                </strong>
+                <details>
+                  <summary>Dettagli operazione</summary>
+                  <p className="movement-description">
+                    {hidden ? "Dettagli nascosti per privacy." : m.description}
+                  </p>
+                  <small>
+                    Origine categoria:{" "}
+                    {m.categoryOrigin === "manual"
+                      ? "corretta da te"
+                      : m.categoryOrigin === "history"
+                        ? "suggerita dalle tue correzioni"
+                        : "banca / classificazione iniziale"}
+                  </small>
+                </details>
+              </div>
+              <strong>{format(m.amount)}</strong>
+              {onEdit && (
+                <button
+                  className="secondary movement-edit"
+                  onClick={() => onEdit(m)}
+                >
+                  Modifica movimento
+                </button>
+              )}
+              <label>
+                Tipo
+                <select
+                  disabled={!!m.transferId}
+                  value={kindOf(m)}
+                  onChange={(e) =>
+                    change(m.id, {
+                      movementKind: e.target.value as MovementKind,
+                    })
+                  }
+                >
+                  {Object.entries(movementKinds).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Categoria
+                <select
+                  aria-label="Categoria del movimento"
+                  value={categoryOf(m)}
+                  onChange={(e) => change(m.id, { category: e.target.value })}
+                >
+                  {catalog.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+            </article>
           ))}
-          {summary.months.map(([month, s]) => (
-            <p key={month}>
-              {month} · Entrate {format(s.income)} · Spese {format(s.expense)}
+          {!filtered.length && (
+            <p>
+              Nessun movimento per questi filtri. Importa un file Excel o cambia
+              la ricerca.
+            </p>
+          )}
+          <div className="form-actions">
+            <button
+              className="secondary"
+              disabled={!current}
+              onClick={() => setPage(current - 1)}
+            >
+              Precedenti
+            </button>
+            <span>
+              Pagina {current + 1} di {max + 1}
+            </span>
+            <button
+              className="secondary"
+              disabled={current >= max}
+              onClick={() => setPage(current + 1)}
+            >
+              Successivi
+            </button>
+          </div>
+        </section>
+      )}
+      {view === "register" && store.imports.length > 0 && (
+        <details className="card content-card movement-import-log">
+          <summary>Registro importazioni · {store.imports.length}</summary>
+          {[...store.imports].reverse().map((i) => (
+            <p key={i.id}>
+              {i.date} · {i.name} · {i.rows} righe · {i.kind}
             </p>
           ))}
         </details>
-      </section>
-      <section className="card content-card movement-register">
-        <h2>{filtered.length} movimenti</h2>
-        <p>
-          Correggi categoria e tipo direttamente qui. Le tue correzioni restano
-          prioritarie nelle importazioni successive.
-        </p>
-        {filtered.slice(current * 40, (current + 1) * 40).map((m) => (
-          <article className="movement-row" key={m.id}>
-            <div>
-              <small>
-                {m.date.split("-").reverse().join("/")} ·{" "}
-                {store.assets.find((a) => a.id === m.assetId)?.name}
-              </small>
-              <strong className="movement-description">
-                {m.bank?.operation || m.description.split("\n")[0]}
-              </strong>
-              <details>
-                <summary>Dettagli operazione</summary>
-                <p className="movement-description">{m.description}</p>
-                <small>
-                  Origine categoria:{" "}
-                  {m.categoryOrigin === "manual"
-                    ? "corretta da te"
-                    : m.categoryOrigin === "history"
-                      ? "suggerita dalle tue correzioni"
-                      : "banca / classificazione iniziale"}
-                </small>
-              </details>
-            </div>
-            <strong>{format(m.amount)}</strong>
-            <label>
-              Tipo
-              <select
-                value={kindOf(m)}
-                onChange={(e) =>
-                  change(m.id, { movementKind: e.target.value as MovementKind })
-                }
-              >
-                {Object.entries(movementKinds).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Categoria
-              <input
-                key={m.id + categoryOf(m)}
-                maxLength={100}
-                defaultValue={categoryOf(m)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                onBlur={(e) => {
-                  if (
-                    e.target.value.trim() &&
-                    e.target.value.trim() !== categoryOf(m)
-                  )
-                    change(m.id, { category: e.target.value.trim() });
-                  else e.target.value = categoryOf(m);
-                }}
-              />
-            </label>
-          </article>
-        ))}
-        {!filtered.length && (
-          <p>
-            Nessun movimento per questi filtri. Importa un file Excel o cambia
-            la ricerca.
-          </p>
-        )}
-        <div className="form-actions">
-          <button
-            className="secondary"
-            disabled={!current}
-            onClick={() => setPage(current - 1)}
-          >
-            Precedenti
-          </button>
-          <span>
-            Pagina {current + 1} di {max + 1}
-          </span>
-          <button
-            className="secondary"
-            disabled={current >= max}
-            onClick={() => setPage(current + 1)}
-          >
-            Successivi
-          </button>
-        </div>
-      </section>
+      )}
     </>
   );
 }

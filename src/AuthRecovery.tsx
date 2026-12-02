@@ -52,7 +52,7 @@ export default function AuthRecovery({
           >
             <p>
               Scegli una password nuova di almeno 10 caratteri. Nessun dato
-              patrimoniale viene caricato durante il recupero.
+              finanziario viene caricato durante il recupero.
             </p>
             <label>
               Nuova password

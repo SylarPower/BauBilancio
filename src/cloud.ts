@@ -1,8 +1,9 @@
 import { isStore } from "./validation";
-import { empty, type Store } from "./model";
+import { type Store } from "./model";
+import { emptyBilancio } from "./bilancio";
 import { cloudConfig } from "./cloud-config";
 // REST ufficiali Firebase: nessun SDK analytics, cache persistente o funzione a pagamento.
-export const authRedirectUrl = "https://sylarpower.github.io/BauPatrimonio/";
+export const authRedirectUrl = "https://sylarpower.github.io/BauBilancio/";
 const authBase = "https://identitytoolkit.googleapis.com/v1/accounts:";
 const database = `projects/${cloudConfig.projectId}/databases/(default)/documents`;
 const firestore = `https://firestore.googleapis.com/v1/${database}`;
@@ -54,7 +55,7 @@ async function responseJson(response: Response) {
     );
   if (response.status === 403 || /PERMISSION_DENIED/.test(code))
     throw Error(
-      "Accesso Firestore negato. Verifica email confermata e pubblicazione delle regole di sicurezza BauPatrimonio; nessun dato sovrascritto.",
+      "Accesso Firestore negato. Verifica email confermata e pubblicazione delle regole di sicurezza bauBilancio; nessun dato sovrascritto.",
     );
   if (
     response.status === 409 ||
@@ -272,7 +273,7 @@ export async function cloudOpen(email: string, password: string) {
       cloudUseLoaded();
       return existing;
     }
-    const document = empty();
+    const document = emptyBilancio();
     await cloudSave(document, true);
     return document;
   } catch (err) {

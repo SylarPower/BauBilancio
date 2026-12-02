@@ -1,4 +1,4 @@
-# Firebase BauPatrimonio — attivazione senza costi
+# Firebase bauBilancio — attivazione senza costi
 
 Progetto dedicato: **baupatrimonio-b99c3**. Mantieni **Spark**, senza fatturazione e senza Blaze. Non abilitare Analytics, Functions, Storage o estensioni: questa app non li usa. Il sito rimane su GitHub Pages.
 
@@ -7,7 +7,7 @@ Progetto dedicato: **baupatrimonio-b99c3**. Mantieni **Spark**, senza fatturazio
 - Authentication → Metodo di accesso: Email/Password attivo, accesso tramite link email non necessario.
 - Authentication → Impostazioni → Domini autorizzati: `sylarpower.github.io` (senza protocollo o percorso). Non rimuovere i domini Firebase esistenti.
 - Cloud Firestore: database **(default)**, edizione Standard, località europea scelta dal gestore. Non usare la modalità test.
-- Authentication → Modelli: mantieni il gestore azioni Firebase predefinito (`baupatrimonio-b99c3.firebaseapp.com/__/auth/action`). Il client aggiunge il ritorno a `https://sylarpower.github.io/BauPatrimonio/`. Non occorre personalizzare l’URL di azione.
+- Authentication → Modelli: mantieni il gestore azioni Firebase predefinito (`baupatrimonio-b99c3.firebaseapp.com/__/auth/action`). Il client aggiunge il ritorno a `https://sylarpower.github.io/BauBilancio/`. Non occorre personalizzare l’URL di azione.
 
 ## 2. Passaggio obbligatorio: pubblica le regole
 

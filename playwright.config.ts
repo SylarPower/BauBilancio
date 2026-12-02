@@ -33,7 +33,7 @@ if (process.env.BAU_USE_PACKAGED_CHROMIUM === "1") {
   };
 }
 export default defineConfig({
-  testDir: "tests/browser",
+  testDir: "tests/bilancio",
   use: { baseURL: `http://localhost:${port}`, headless: true, launchOptions },
   webServer: {
     command: prod

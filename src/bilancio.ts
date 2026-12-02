@@ -1,0 +1,183 @@
+import Decimal from "decimal.js";
+import {
+  empty,
+  uid,
+  today,
+  parseNumber,
+  type Store,
+  type Asset,
+  type Movement,
+} from "./model";
+import { normalizeText, suggestClassification } from "./movement-categories";
+export function emptyBilancio(): Store {
+  return { ...empty(), bilancioVersion: 1, customCategories: [], rules: [] };
+}
+export function validDate(value: string) {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value &&
+    value <= today()
+  );
+}
+export function amount(value: string) {
+  const v = new Decimal(parseNumber(value));
+  if (!v.isFinite() || v.abs().gt("1e18") || v.toString().length > 80)
+    throw Error("Importo non valido.");
+  return v.toString();
+}
+export function accountBalance(s: Store, a: Asset, at = today()) {
+  if (
+    a.details.openingAmount === undefined ||
+    !a.details.openingDate ||
+    a.details.openingDate > at
+  )
+    return null;
+  return s.movements
+    .filter(
+      (m) =>
+        m.assetId === a.id &&
+        m.currency === (a.details.currency || "EUR") &&
+        m.date > a.details.openingDate &&
+        m.date <= at,
+    )
+    .reduce((n, m) => n.add(m.amount), new Decimal(a.details.openingAmount));
+}
+export function newAccount(
+  name: string,
+  institution: string,
+  currency: string,
+  opening: string,
+  date: string,
+): Asset {
+  if (!name.trim() || name.trim().length > 100)
+    throw Error("Nome conto obbligatorio, massimo 100 caratteri.");
+  if (opening.trim() && !validDate(date))
+    throw Error("Data del saldo iniziale non valida o futura.");
+  return {
+    id: uid(),
+    name: name.trim(),
+    institution: institution.trim(),
+    category: "cash",
+    share: "100",
+    valuations: [],
+    details: {
+      currency,
+      ...(opening.trim()
+        ? { openingAmount: amount(opening), openingDate: date }
+        : {}),
+    },
+  };
+}
+export function classify(s: Store, m: Movement) {
+  const text = normalizeText(m.description);
+  const matches = (s.rules || []).filter(
+    (r) =>
+      (!r.accountId || r.accountId === m.assetId) &&
+      text.includes(normalizeText(r.contains)),
+  );
+  const choices = new Set(matches.map((r) => r.category + "|" + r.kind));
+  if (choices.size === 1) {
+    const r = matches[0];
+    return {
+      category: r.category,
+      movementKind: r.kind,
+      categoryOrigin: "history" as const,
+    };
+  }
+  if (choices.size > 1)
+    return {
+      category: "Da categorizzare",
+      movementKind: "review" as const,
+      categoryOrigin: "history" as const,
+    };
+  return suggestClassification(
+    m.description,
+    "",
+    m.amount,
+    m.assetId,
+    s.movements,
+  );
+}
+export function demoBilancio() {
+  const s = emptyBilancio();
+  const a = newAccount(
+      "Fideuram",
+      "Fideuram",
+      "EUR",
+      "2500",
+      today().slice(0, 7) + "-01",
+    ),
+    b = newAccount("Trade Republic", "Trade Republic", "EUR", "", "");
+  s.assets = [a, b];
+  const date = today();
+  s.movements = [
+    {
+      id: uid(),
+      assetId: a.id,
+      date,
+      amount: "1800",
+      currency: "EUR",
+      description: "Stipendio · esempio",
+      category: "Stipendio e pensione",
+      movementKind: "income",
+    },
+    {
+      id: uid(),
+      assetId: a.id,
+      date,
+      amount: "-85.40",
+      currency: "EUR",
+      description: "Supermercato · esempio",
+      category: "Alimentari",
+      movementKind: "expense",
+    },
+    {
+      id: uid(),
+      assetId: a.id,
+      date,
+      amount: "-32",
+      currency: "EUR",
+      description: "Trasporto · esempio",
+      category: "Trasporti",
+      movementKind: "expense",
+    },
+  ];
+  return s;
+}
+export function internalTransfer(
+  s: Store,
+  from: string,
+  to: string,
+  value: string,
+  date: string,
+) {
+  const n = new Decimal(amount(value)),
+    a = s.assets.find((a) => a.id === from),
+    b = s.assets.find((a) => a.id === to);
+  if (!a || !b || from === to || !n.gt(0) || !validDate(date))
+    throw Error(
+      "Scegli due conti diversi, una data valida e un importo positivo.",
+    );
+  if (a.details.currency !== b.details.currency)
+    throw Error(
+      "Trasferimenti disponibili solo tra conti nella stessa valuta.",
+    );
+  const next = structuredClone(s),
+    transferId = uid();
+  next.movements.push(
+    ...[a, b].map((account, i) => ({
+      id: uid(),
+      transferId,
+      assetId: account.id,
+      date,
+      amount: (i === 0 ? n.neg() : n).toString(),
+      currency: account.details.currency || "EUR",
+      description: "Trasferimento interno",
+      category: "Trasferimenti",
+      movementKind: "transfer" as const,
+      categoryOrigin: "manual" as const,
+    })),
+  );
+  return next;
+}

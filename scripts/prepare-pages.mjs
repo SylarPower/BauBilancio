@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
-const base = process.env.BAU_BASE_PATH || "/BauPatrimonio/";
+const base = process.env.BAU_BASE_PATH || "/BauBilancio/";
 execFileSync("npm", ["run", "build"], {
   stdio: "inherit",
   env: { ...process.env, BAU_BASE_PATH: base },
