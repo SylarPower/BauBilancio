@@ -11,7 +11,7 @@ export default function OverviewChart({
   hidden: boolean;
   currency: string;
 }) {
-  const [period, setPeriod] = useState("month");
+  const [period, setPeriod] = useState("day");
   const totals = new Map<string, { income: Decimal; expense: Decimal }>();
   for (const m of movements) {
     const k = kindOf(m);
@@ -283,7 +283,7 @@ export default function OverviewChart({
                 <th>Periodo</th>
                 <th>Entrate</th>
                 <th>Uscite nette</th>
-                <th>Differenza</th>
+                <th>Saldo</th>
               </tr>
             </thead>
             <tbody>

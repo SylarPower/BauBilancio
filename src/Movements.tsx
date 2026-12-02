@@ -565,16 +565,13 @@ export default function Movements({
                   </span>
                 )}
               </p>
-              <p>
-                Differenza
+              <p className="balance-metric">
+                Saldo
                 <strong className="movement-total">
                   {signed(summary.balance)}
                 </strong>
                 {compareMode !== "none" && (
-                  <span
-                    className="metric-change"
-                    aria-label="Variazione differenza"
-                  >
+                  <span className="metric-change" aria-label="Variazione saldo">
                     {variation(nowSummary.balance, beforeSummary.balance)}
                   </span>
                 )}

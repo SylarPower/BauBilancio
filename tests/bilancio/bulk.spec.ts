@@ -78,9 +78,7 @@ test("review shortcut clears narrowing filters; bulk preview changes only select
   await page.getByLabel("Seleziona movimento Test a", { exact: true }).check();
   await page.getByLabel("Seleziona movimento Test b", { exact: true }).check();
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
-  await page
-    .getByLabel("Categoria per selezionati")
-    .selectOption("Casa");
+  await page.getByLabel("Categoria per selezionati").selectOption("Casa");
   const writes = cloud.writes;
   await page.getByRole("button", { name: "Anteprima modifiche" }).click();
   expect(cloud.writes).toBe(writes);
@@ -155,9 +153,7 @@ test("linked transfers retain type in bulk, compact mobile controls do not overf
     .click();
   await page.getByLabel("Seleziona questa pagina", { exact: false }).check();
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
-  await page
-    .getByLabel("Categoria per selezionati")
-    .selectOption("Casa");
+  await page.getByLabel("Categoria per selezionati").selectOption("Casa");
   await page.getByRole("button", { name: "Anteprima modifiche" }).click();
   expect(
     await page.evaluate(

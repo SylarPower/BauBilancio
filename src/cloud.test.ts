@@ -74,7 +74,10 @@ it("coda salva con updateTime atomico e revisioni crescenti", async () => {
     json(commit(7)),
   );
   await cloudOpen("a", "b");
-  await Promise.all([cloudSave(empty()), cloudSave(empty())]);
+  await Promise.all([
+    cloudSave({ ...empty(), customCategories: ["Uno"] }),
+    cloudSave({ ...empty(), customCategories: ["Due"] }),
+  ]);
   const a = JSON.parse(f.mock.calls[3][1].body).writes[0],
     b = JSON.parse(f.mock.calls[4][1].body).writes[0];
   expect(a.currentDocument).toEqual({ updateTime: "rev-5" });
@@ -89,8 +92,12 @@ it("conflitto blocca scritture successive", async () => {
     json({ error: { status: "FAILED_PRECONDITION" } }, 409),
   );
   await cloudOpen("a", "b");
-  await expect(cloudSave(empty())).rejects.toThrow("Conflitto");
-  await expect(cloudSave(empty())).rejects.toThrow("interrotto");
+  await expect(
+    cloudSave({ ...empty(), customCategories: ["Test"] }),
+  ).rejects.toThrow("Conflitto");
+  await expect(
+    cloudSave({ ...empty(), customCategories: ["Test"] }),
+  ).rejects.toThrow("interrotto");
   expect(f).toHaveBeenCalledTimes(4);
   expect(cloudActive()).toBe(false);
 });
@@ -318,3 +325,44 @@ it("revoked access is removed instead of endlessly attempting restore", async ()
   await expect(cloudRestore()).rejects.toThrow();
   expect(cloudHasSession()).toBe(false);
 });
+
+it("unchanged data and concurrent identical snapshots do not add database writes", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  const document = await cloudOpen("a", "b");
+  await cloudSave(document);
+  expect(f).toHaveBeenCalledTimes(3);
+  const next = { ...document, customCategories: ["Prova"] };
+  await Promise.all([cloudSave(next), cloudSave(next)]);
+  expect(f).toHaveBeenCalledTimes(4);
+  expect(cloudActive()).toBe(true);
+});
+it("local validation failure keeps loaded revision usable", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  await cloudOpen("a", "b");
+  await expect(cloudSave({ ...empty(), createdAt: "invalid" })).rejects.toThrow(
+    "non validi",
+  );
+  expect(cloudActive()).toBe(true);
+  await cloudSave({ ...empty(), customCategories: ["Prova"] });
+  expect(f).toHaveBeenCalledTimes(4);
+});
+for (const [status, code, message] of [
+  [429, "RESOURCE_EXHAUSTED", "Quota"],
+  [401, "UNAUTHENTICATED", "Sessione"],
+  [400, "INVALID_ARGUMENT", "formato"],
+  [503, "UNAVAILABLE", "temporaneamente"],
+] as const)
+  it(`save reports ${code} without retrying or claiming success`, async () => {
+    const f = mock(
+      json(login),
+      json(user),
+      json(saved()),
+      json({ error: { status: code, message: "backend detail" } }, status),
+    );
+    await cloudOpen("a", "b");
+    await expect(
+      cloudSave({ ...empty(), customCategories: ["Prova"] }),
+    ).rejects.toThrow(message);
+    expect(f).toHaveBeenCalledTimes(4);
+    expect(cloudActive()).toBe(false);
+  });

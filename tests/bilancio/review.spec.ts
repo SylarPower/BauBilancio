@@ -69,6 +69,8 @@ for (const width of [320, 650, 960, 1440])
       "+50%",
     );
     await expect(comparison.getByLabel("Variazione uscite")).toHaveText("+40%");
+    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
+    await page.getByLabel("Raggruppa per").selectOption("month");
     await page
       .locator("summary")
       .filter({ hasText: "Valori mensili accessibili" })
@@ -106,7 +108,7 @@ for (const width of [320, 650, 960, 1440])
     await page.getByLabel("Fine periodo", { exact: true }).fill("2025-03-15");
     await page.getByLabel("Fine confronto").fill("2025-02-15");
     await expect(comparison).toContainText("2025-02-15");
-    for (const name of ["Movimenti", "Conti e categorie", "Bilancio"]) {
+    for (const name of ["Movimenti", "Conti e categorie", "Dashboard"]) {
       await page
         .getByRole("navigation")
         .getByRole("button", { name, exact: true })

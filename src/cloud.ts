@@ -15,6 +15,7 @@ type Session = {
   revision: number;
   updateTime?: string;
   ready: boolean;
+  payload?: string;
   renewing?: Promise<void>;
 };
 let session: Session | undefined;
@@ -99,7 +100,27 @@ function passwordCheck(password: string) {
 async function responseJson(response: Response) {
   const data = await response.json().catch(() => ({}));
   if (response.ok) return data;
-  const code = String(data.error?.message || data.error?.status || "");
+  const code =
+    String(data.error?.status || "") + " " + String(data.error?.message || "");
+  if (/RESOURCE_EXHAUSTED|QUOTA_EXCEEDED/.test(code))
+    throw Error(
+      "Quota del servizio esaurita. Attendi il ripristino della quota prima di riprovare. Le modifiche non sono confermate online.",
+    );
+  if (
+    response.status === 401 ||
+    /TOKEN_EXPIRED|INVALID_ID_TOKEN|UNAUTHENTICATED/.test(code)
+  )
+    throw Error(
+      "Sessione scaduta o non valida. Accedi di nuovo. Le modifiche non sono confermate online.",
+    );
+  if (/INVALID_ARGUMENT/.test(code))
+    throw Error(
+      "Il servizio ha rifiutato il formato o la dimensione dei dati. Nessun salvataggio confermato.",
+    );
+  if (response.status >= 500)
+    throw Error(
+      "Servizio temporaneamente non disponibile. Il salvataggio non è confermato: rileggi i dati online prima di riprovare.",
+    );
   if (
     response.status === 429 ||
     /TOO_MANY_ATTEMPTS|QUOTA_EXCEEDED|RESOURCE_EXHAUSTED/.test(code)
@@ -280,6 +301,7 @@ export async function cloudRead() {
     throw Error(
       "Non è stato possibile leggere i dati. Nessuna modifica effettuata.",
     );
+  current.payload = data.fields.payload.stringValue;
   current.revision = revision;
   current.updateTime = data.updateTime;
   return document;
@@ -307,13 +329,15 @@ export function cloudSave(document: Store, initial = false): Promise<void> {
   const work = queue.then(async () => {
     if (session !== current || (!initial && !current.ready))
       throw Error("Salvataggio interrotto: ricarica i dati online.");
+    // Local rejections have not touched the server: keep the loaded revision usable.
+    if (!isStore(JSON.parse(payload)))
+      throw Error("Dati non validi: invio annullato.");
+    if (new TextEncoder().encode(payload).length > 900000)
+      throw Error(
+        "Archivio troppo grande per essere salvato. Nessun dato è stato sovrascritto.",
+      );
+    if (payload === current.payload) return;
     try {
-      if (!isStore(JSON.parse(payload)))
-        throw Error("Dati non validi: invio annullato.");
-      if (new TextEncoder().encode(payload).length > 900000)
-        throw Error(
-          "Archivio troppo grande per essere salvato. Nessun dato è stato sovrascritto.",
-        );
       const bearer = await token(current);
       const data = await responseJson(
         await send(firestore + ":commit", {
@@ -345,6 +369,7 @@ export function cloudSave(document: Store, initial = false): Promise<void> {
       if (!data.writeResults?.[0]?.updateTime)
         throw Error("Conferma salvataggio mancante.");
       current.updateTime = data.writeResults[0].updateTime;
+      current.payload = payload;
       current.revision++;
       current.ready = true;
       remember();

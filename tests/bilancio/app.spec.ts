@@ -161,9 +161,7 @@ test("rules require historical preview and preserve manual categories", async ({
   await addMovement(page, "Farmacia esempio");
   await go(page, "Conti e categorie");
   await page.getByLabel("Descrizione contiene").fill("farmacia");
-  await page
-    .getByLabel("Categoria della regola")
-    .selectOption("Salute");
+  await page.getByLabel("Categoria della regola").selectOption("Salute");
   await page.getByLabel("Tipo della regola").selectOption("expense");
   await page
     .getByRole("heading", { name: "Regole automatiche" })
@@ -201,7 +199,7 @@ for (const width of [320, 390, 768, 1440])
       await signIn(page);
       if (await page.locator(".balance-controls").count())
         await page.locator(".balance-controls > summary").click();
-      for (const name of ["Bilancio", "Movimenti", "Conti e categorie"]) {
+      for (const name of ["Dashboard", "Movimenti", "Conti e categorie"]) {
         await go(page, name);
         expect(
           await page.evaluate(
@@ -227,7 +225,7 @@ for (const width of [320, 390, 768, 1440])
           );
         expect(geometry.every(Boolean)).toBe(true);
       }
-      await go(page, "Bilancio");
+      await go(page, "Dashboard");
       await page.locator(".balance-controls > summary").click();
       await page
         .getByRole("combobox", { name: "Periodo", exact: true })
@@ -271,7 +269,7 @@ test("linked internal transfer affects balances but not expenses and deletes as 
   expect(cloud.document?.movements).toHaveLength(2);
   await expect(page.locator(".bb-accounts")).toContainText("950,00");
   await expect(page.locator(".bb-accounts")).toContainText("250,00");
-  await go(page, "Bilancio");
+  await go(page, "Dashboard");
   await expect(page.locator(".movement-metrics")).toContainText("0,00");
   await go(page, "Movimenti");
   await page

@@ -62,7 +62,7 @@ test("classification draft does not write until floating save; survives navigati
   );
   await page
     .getByRole("navigation")
-    .getByRole("button", { name: "Bilancio", exact: true })
+    .getByRole("button", { name: "Dashboard", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Salva modifiche", exact: true }),
@@ -74,7 +74,8 @@ test("classification draft does not write until floating save; survives navigati
   expect(cloud.writes).toBe(writes + 1);
   expect(
     cloud.document?.movements.filter(
-      (m) => m.category === "Affitto o mutuo" || m.category === "Affitto o mutuo",
+      (m) =>
+        m.category === "Affitto o mutuo" || m.category === "Affitto o mutuo",
     ),
   ).toHaveLength(2);
 });
@@ -120,9 +121,9 @@ for (const width of [320, 390, 1440])
     await page.keyboard.press("Escape");
     await page
       .getByRole("navigation")
-      .getByRole("button", { name: "Bilancio", exact: true })
+      .getByRole("button", { name: "Dashboard", exact: true })
       .click();
-    await expect(page.getByLabel("Raggruppa per")).toHaveValue("month");
+    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
     await expect(page.locator(".overview-chart svg")).toBeVisible();
     await page.getByLabel("Raggruppa per").selectOption("year");
     await expect(page.locator(".overview-chart svg")).toBeVisible();
@@ -185,9 +186,7 @@ test("transfer is a category, direction types use Uscita and legacy trip labels 
   expect(
     cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
   ).toHaveLength(1);
-  await row
-    .getByLabel("Categoria del movimento")
-    .selectOption("Viaggi");
+  await row.getByLabel("Categoria del movimento").selectOption("Viaggi");
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();

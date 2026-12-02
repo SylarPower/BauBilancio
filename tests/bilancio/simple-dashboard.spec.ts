@@ -113,9 +113,7 @@ for (const width of [320, 1440])
     await expect(summary).toContainText("+100,00");
     await expect(summary.getByLabel("Variazione entrate")).toHaveText("-90%");
     await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
-    await expect(summary.getByLabel("Variazione differenza")).toHaveText(
-      "-91%",
-    );
+    await expect(summary.getByLabel("Variazione saldo")).toHaveText("-91%");
     await expect(
       page.getByRole("heading", { name: "Rispetto al periodo precedente" }),
     ).toHaveCount(0);
@@ -192,6 +190,8 @@ for (const width of [320, 1440])
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(page.locator(".movement-summary")).toContainText("-40,00");
       const chart = page.locator(".overview-chart");
+      await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
+      await page.getByLabel("Raggruppa per").selectOption("month");
       await chart.locator("details > summary").click();
       await expect(chart.locator("tbody")).toContainText("-40,00");
       await categories.getByRole("button", { name: /Alimentari/ }).click();
@@ -290,7 +290,7 @@ for (const width of [320, 1440])
     await expect(page.locator(".draft-save-bar")).toBeVisible();
     await page
       .getByRole("navigation")
-      .getByRole("button", { name: "Bilancio", exact: true })
+      .getByRole("button", { name: "Dashboard", exact: true })
       .click();
     await page
       .locator(".category-chart-list")
