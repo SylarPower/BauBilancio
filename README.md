@@ -64,3 +64,7 @@ Categorie standard separate Affitto, Mutuo, Casa e manutenzione, Affitti percepi
 ### Ordinamento, bozze e grafico generale
 
 Ordinamento globale prima della paginazione (data, importo Decimal, descrizione, categoria, conto). Tipo/categoria, anche da modifica massiva, finiscono in una bozza in memoria condivisa tra pagine: un unico Salva modifiche flottante esegue la scrittura revisionata; annullamento esplicito, avviso di uscita, bozza mantenuta su errore, conferma prima di scartarla con rilettura. Altre scritture richiedono prima salvataggio o annullamento della bozza. I moduli di inserimento/modifica completa mantengono il proprio Salva esplicito. Grafico generale in evidenza mensile di default (anche annuale/giornaliero), con flussi netti e rispetto di valuta, filtri, privacy, rimborsi e dati assenti. Le azioni dei moduli hanno spaziature verificate a 320/390/1440 px.
+
+### Tipi e categorie unificati
+
+Nell’interfaccia i tipi selezionabili sono Entrata, Uscita, Da verificare. I trasferimenti si indicano con la categoria Trasferimenti: restano nei saldi, esclusi dai totali e grafici. I vecchi tipi tecnici transfer sono compatibili e presentati nella stessa categoria, con direzione Entrata/Uscita. Le coppie collegate conservano categoria e integrità. Alias condivisi per menu/filtri/grafici e nuovi import: Viaggi e vacanze → Viaggi, Tempo libero e varie → Tempo libero, Casa → Casa e manutenzione; mai cancellati i metadati originali banca, mai dedotte equivalenze arbitrarie per categorie sconosciute.

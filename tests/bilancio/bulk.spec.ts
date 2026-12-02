@@ -158,8 +158,7 @@ test("linked transfers retain type in bulk, compact mobile controls do not overf
   await expect(page.getByLabel("Tipo per selezionati")).toHaveCount(0);
   expect(
     cloud.document?.movements.every(
-      (m) =>
-        m.movementKind === "transfer" && m.category === "Casa e manutenzione",
+      (m) => m.movementKind === "transfer" && m.category === "Trasferimenti",
     ),
   ).toBe(true);
 });

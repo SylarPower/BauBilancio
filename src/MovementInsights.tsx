@@ -46,7 +46,7 @@ export default function MovementInsights({
       </div>
       {!s.months.length ? (
         <p className="insight-empty">
-          Nessuna entrata o spesa classificata per questi filtri. Verifica il
+          Nessuna entrata o uscita classificata per questi filtri. Verifica il
           tipo delle operazioni o cambia periodo.
         </p>
       ) : (
@@ -76,8 +76,8 @@ export default function MovementInsights({
               </div>
             </div>
             <p>
-              Spese nette per categoria. Seleziona una categoria per filtrare il
-              registro.
+              Uscite nette per categoria. Seleziona una categoria per filtrare
+              il registro.
             </p>
             {hidden ? (
               <p>Grafico nascosto per privacy.</p>
@@ -88,7 +88,7 @@ export default function MovementInsights({
                     className="movement-ring"
                     viewBox="0 0 180 180"
                     role="img"
-                    aria-label="Distribuzione delle categorie con spesa netta positiva"
+                    aria-label="Distribuzione delle categorie con uscita netta positiva"
                   >
                     <circle
                       cx="90"
@@ -126,7 +126,7 @@ export default function MovementInsights({
                 )}
                 {view === "ring" && (
                   <p className="field-note">
-                    L’anello include solo categorie con spesa netta positiva;
+                    L’anello include solo categorie con uscita netta positiva;
                     rimborsi netti e zeri restano nell’elenco, fuori dalle
                     percentuali.
                   </p>
@@ -156,7 +156,7 @@ export default function MovementInsights({
                 </li>
               ))}
             </ul>
-            {!s.categories.length && <p>Nessuna spesa classificata.</p>}
+            {!s.categories.length && <p>Nessuna uscita classificata.</p>}
           </section>
         </div>
       )}

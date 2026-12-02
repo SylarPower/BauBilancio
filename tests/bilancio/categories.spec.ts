@@ -14,7 +14,7 @@ async function start(page: any) {
       amount: "-10",
       currency: "EUR",
       description: "Cinema sintetico",
-      category: "Tempo libero e varie",
+      category: "Svago storico",
       movementKind: "expense",
       importId: "synthetic",
     },
@@ -23,7 +23,7 @@ async function start(page: any) {
     {
       id: "r",
       contains: "cinema",
-      category: "Tempo libero e varie",
+      category: "Svago storico",
       kind: "expense",
     },
   ];
@@ -43,9 +43,7 @@ test("category consolidation requires preview then confirmation, old labels not 
   await page
     .getByText("Riordina categorie duplicate o storiche", { exact: true })
     .click();
-  await page
-    .getByLabel("Categoria da accorpare")
-    .selectOption("Tempo libero e varie");
+  await page.getByLabel("Categoria da accorpare").selectOption("Svago storico");
   await page
     .getByLabel("Categoria di destinazione")
     .selectOption("Tempo libero");
@@ -68,7 +66,7 @@ test("category consolidation requires preview then confirmation, old labels not 
   await expect(
     page
       .getByLabel("Categoria da accorpare")
-      .locator("option", { hasText: "Tempo libero e varie" }),
+      .locator("option", { hasText: "Svago storico" }),
   ).toHaveCount(0);
   await page.getByText("Quale categoria scegliere?", { exact: true }).click();
   await expect(page.locator(".category-help")).toContainText(
@@ -84,7 +82,7 @@ test("positive expense and negative income clearly explained without changing si
     .click();
   const dialog = page.getByRole("dialog");
   await page.getByLabel("Importo con segno").fill("25");
-  await expect(dialog.getByRole("status")).toContainText("Rimborso di spesa");
+  await expect(dialog.getByRole("status")).toContainText("Rimborso di uscita");
   await page
     .getByLabel("Descrizione", { exact: true })
     .fill("Rimborso sintetico");

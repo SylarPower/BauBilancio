@@ -27,6 +27,7 @@ import {
   classify,
   internalTransfer,
 } from "./bilancio";
+import { canonicalCategory } from "./category-labels";
 import CategoryConsolidation from "./CategoryConsolidation";
 import { movementCatalog, categoryHelp } from "./movement-catalog";
 import {
@@ -35,6 +36,8 @@ import {
   movementKinds,
   normalizeText,
   signExplanation,
+  directionOf,
+  selectableMovementKinds,
 } from "./movement-categories";
 import Movements from "./Movements";
 import FideuramImporter from "./FideuramImporter";
@@ -249,7 +252,7 @@ export default function App({
   const catalog = [
     ...new Set([
       ...movementCatalog(store.movements),
-      ...(store.customCategories || []),
+      ...(store.customCategories || []).map(canonicalCategory),
     ]),
   ].sort((a, b) => a.localeCompare(b, "it"));
   return (
@@ -319,7 +322,7 @@ export default function App({
             Tutto più chiaro.
           </h1>
           <p>
-            Conti, entrate e spese. Importa l’Excel Fideuram, aggiungi
+            Conti, entrate e uscite. Importa l’Excel Fideuram, aggiungi
             operazioni e scopri dove vanno i tuoi soldi.
           </p>
           {mode === "welcome" ? (
@@ -600,7 +603,9 @@ export default function App({
                             commit({
                               ...store,
                               customCategories: [
-                                ...(store.customCategories || []),
+                                ...(store.customCategories || []).map(
+                                  canonicalCategory,
+                                ),
                                 c,
                               ],
                             })
@@ -1049,7 +1054,9 @@ function MovementForm({
   onSave: (s: Store) => Promise<void>;
 }) {
   const [draftAmount, setDraftAmount] = useState(initial?.amount || ""),
-    [draftKind, setDraftKind] = useState(initial ? kindOf(initial) : "expense");
+    [draftKind, setDraftKind] = useState(
+      initial ? directionOf(initial) : "expense",
+    );
   let signNote = "";
   try {
     signNote = signExplanation(draftKind, amount(draftAmount));
@@ -1121,7 +1128,7 @@ function MovementForm({
           required
           value={draftAmount}
           onChange={(e) => setDraftAmount(e.target.value)}
-          placeholder="-45,50 per una spesa; 100 per un’entrata"
+          placeholder="-45,50 per una uscita; 100 per un’entrata"
         />
       </label>
       <label>
@@ -1140,7 +1147,7 @@ function MovementForm({
           value={draftKind}
           onChange={(e) => setDraftKind(e.target.value as typeof draftKind)}
         >
-          {Object.entries(movementKinds).map(([k, v]) => (
+          {Object.entries(selectableMovementKinds).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
@@ -1173,8 +1180,8 @@ function MovementForm({
       )}
       <p className="field-note">
         Il segno determina l’effetto sul saldo. Tipo e categoria determinano gli
-        insight. Per un rimborso puoi usare un importo positivo e tipo Spesa:
-        riduce le spese nette.
+        insight. Per un rimborso puoi usare un importo positivo e tipo Uscita:
+        riduce le uscite nette.
       </p>
       {initial?.transferId && (
         <p role="alert">
@@ -1239,7 +1246,7 @@ function TransferEditor({
     >
       <p>
         Due righe collegate, una uscita e una entrata, escluse dagli insight di
-        spesa. Non usare questa funzione se entrambe le operazioni sono già
+        uscita. Non usare questa funzione se entrambe le operazioni sono già
         importate: classificale come Trasferimento.
       </p>
       {["from", "to"].map((k, i) => (
@@ -1323,7 +1330,8 @@ function RuleManager({
       {(store.rules || []).map((r) => (
         <div className="bb-rule" key={r.id}>
           <span>
-            “{r.contains}” → {r.category} · {movementKinds[r.kind]} ·{" "}
+            “{r.contains}” → {canonicalCategory(r.category)} ·{" "}
+            {movementKinds[r.kind]} ·{" "}
             {store.assets.find((a) => a.id === r.accountId)?.name ||
               "Tutti i conti"}
           </span>
@@ -1389,7 +1397,7 @@ function RuleManager({
           <label>
             Tipo della regola
             <select name="kind">
-              {Object.entries(movementKinds).map(([k, v]) => (
+              {Object.entries(selectableMovementKinds).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>

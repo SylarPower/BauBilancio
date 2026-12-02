@@ -1,33 +1,10 @@
 import type { Movement } from "./model";
 import { categoryOf } from "./movement-categories";
-export const defaultMovementCategories = [
-  "Da categorizzare",
-  "Alimentari",
-  "Ristoranti e bar",
-  "Affitto",
-  "Mutuo",
-  "Casa e manutenzione",
-  "Affitti percepiti",
-  "Utenze",
-  "Trasporti",
-  "Auto",
-  "Salute",
-  "Shopping",
-  "Abbigliamento",
-  "Tempo libero",
-  "Viaggi",
-  "Abbonamenti",
-  "Famiglia",
-  "Animali",
-  "Istruzione",
-  "Regali",
-  "Imposte e commissioni",
-  "Stipendio e pensione",
-  "Interessi e dividendi",
-  "Rimborsi",
-  "Trasferimenti",
-  "Altro",
-];
+export { canonicalCategories as defaultMovementCategories } from "./category-labels";
+import {
+  canonicalCategories as defaultMovementCategories,
+  canonicalCategory,
+} from "./category-labels";
 /** Preserve bank and legacy labels; opening the menu never reclassifies history. */
 export function movementCatalog(movements: Movement[]) {
   return [
@@ -43,6 +20,20 @@ export function consolidateCategory(
 ) {
   if (!source.trim() || !target.trim() || source === target)
     throw Error("Scegli due categorie diverse.");
+  source = canonicalCategory(source);
+  target = canonicalCategory(target);
+  if (source === "Trasferimenti")
+    throw Error(
+      "Per riclassificare trasferimenti usa la categoria nel registro; le coppie collegate restano protette.",
+    );
+  if (source === target) throw Error("Le categorie sono già equivalenti.");
+  if (
+    store.movements.some((m) => categoryOf(m) === source && m.transferId) &&
+    target !== "Trasferimenti"
+  )
+    throw Error(
+      "I trasferimenti collegati devono restare nella categoria Trasferimenti.",
+    );
   const next = structuredClone(store);
   next.movements = next.movements.map((m) =>
     categoryOf(m) === source
@@ -55,11 +46,13 @@ export function consolidateCategory(
       : m,
   );
   next.rules = (next.rules || []).map((r) =>
-    r.category === source ? { ...r, category: target } : r,
+    canonicalCategory(r.category) === source ? { ...r, category: target } : r,
   );
   next.customCategories = [
     ...new Set([
-      ...(next.customCategories || []).filter((c) => c !== source),
+      ...(next.customCategories || []).filter(
+        (c) => canonicalCategory(c) !== source,
+      ),
       target,
     ]),
   ];

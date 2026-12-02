@@ -159,3 +159,34 @@ test("floating save stays inside mobile viewport and discard is explicit", async
   await expect(page.locator(".draft-save-bar")).toHaveCount(0);
   expect(cloud.writes).toBe(before);
 });
+
+test("transfer is a category, direction types use Uscita and legacy trip labels have one menu entry", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  await page
+    .locator(".movement-row")
+    .first()
+    .getByLabel("Categoria del movimento")
+    .selectOption("Trasferimenti");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  const row = page.locator(".movement-row").first();
+  await expect(
+    row.locator("select").first().locator('option[value="expense"]'),
+  ).toHaveText("Uscita");
+  await expect(
+    row.locator("select").first().locator('option[value="transfer"]'),
+  ).toHaveCount(0);
+  expect(
+    cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
+  ).toHaveLength(1);
+  await row.getByLabel("Categoria del movimento").selectOption("Viaggi");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  expect(
+    cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
+  ).toHaveLength(0);
+});

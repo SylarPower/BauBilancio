@@ -8,6 +8,9 @@ import { parseNumber, type Store, type Movement } from "./model";
 import {
   categoryOf,
   signExplanation,
+  directionOf,
+  selectableMovementKinds,
+  editClassification,
   normalizeText,
   kindOf,
   movementKinds,
@@ -87,7 +90,7 @@ export default function Movements({
     .filter(
       (m) =>
         (!account || m.assetId === account) &&
-        (!kind || kindOf(m) === kind) &&
+        (!kind || directionOf(m) === kind) &&
         (!category || categoryOf(m) === category) &&
         m.currency === currency &&
         inRange(m) &&
@@ -149,7 +152,7 @@ export default function Movements({
   const comparisonRows = store.movements.filter(
     (m) =>
       (!account || m.assetId === account) &&
-      (!kind || kindOf(m) === kind) &&
+      (!kind || directionOf(m) === kind) &&
       (!category || categoryOf(m) === category) &&
       m.currency === currency &&
       inRange(m) &&
@@ -177,13 +180,8 @@ export default function Movements({
     if (note && !window.confirm(note + " Confermi questa classificazione?"))
       return;
     const next = structuredClone(store);
-    Object.assign(
-      next.movements.find((m) => m.id === id)!,
-      fields,
-      {
-        categoryOrigin: "manual",
-        manualEdited: !!next.movements.find((m) => m.id === id)?.importId,
-      },
+    next.movements = next.movements.map((m) =>
+      m.id === id ? editClassification(m, fields) : m,
     );
     void Promise.resolve(onSave(next)).catch((e) =>
       setBulkError((e as Error).message),
@@ -210,7 +208,7 @@ export default function Movements({
             <h2>Importazione e filtri</h2>
             <p>
               {view === "insights"
-                ? "Entrate e spese nette, senza trasferimenti e operazioni da verificare."
+                ? "Entrate e uscite nette, senza trasferimenti e operazioni da verificare."
                 : "Tutte le operazioni, con categorie e dettagli modificabili."}
             </p>
           </div>
@@ -256,7 +254,7 @@ export default function Movements({
               Tipo
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
                 <option value="">Tutti i tipi</option>
-                {Object.entries(movementKinds).map(([k, v]) => (
+                {Object.entries(selectableMovementKinds).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
@@ -377,7 +375,7 @@ export default function Movements({
                 </strong>
               </p>
               <p>
-                Spese nette
+                Uscite nette
                 <strong className="movement-total">
                   {format(summary.expense)}
                 </strong>
@@ -415,7 +413,7 @@ export default function Movements({
               <div className="movement-metrics movement-comparison">
                 {[
                   ["Entrate", nowSummary.income, beforeSummary.income],
-                  ["Spese nette", nowSummary.expense, beforeSummary.expense],
+                  ["Uscite nette", nowSummary.expense, beforeSummary.expense],
                 ].map(([label, a, b]) => (
                   <p key={String(label)}>
                     {String(label)}
@@ -489,7 +487,7 @@ export default function Movements({
                 da verificare · {currency}
               </strong>
               <p>
-                Esclusi da entrate e spese finché non scegli il tipo corretto.
+                Esclusi da entrate e uscite finché non scegli il tipo corretto.
                 Il saldo del conto li include.
               </p>
             </div>
@@ -555,7 +553,7 @@ export default function Movements({
                       }}
                     >
                       <option value="">Non cambiare</option>
-                      {Object.entries(movementKinds).map(([k, v]) => (
+                      {Object.entries(selectableMovementKinds).map(([k, v]) => (
                         <option key={k} value={k}>
                           {v}
                         </option>
@@ -607,9 +605,9 @@ export default function Movements({
                   >
                     <h3>Controlla prima di confermare</h3>
                     <p className="sign-note">
-                      Una Spesa positiva è un rimborso e riduce le spese nette;
+                      Un’Uscita positiva è un rimborso e riduce le uscite nette;
                       un’Entrata negativa è uno storno e riduce le entrate
-                      nette. Per i movimenti ordinari usa Spesa con segno
+                      nette. Per i movimenti ordinari usa Uscita con segno
                       negativo ed Entrata con segno positivo.
                     </p>
                     <p>
@@ -637,11 +635,15 @@ export default function Movements({
                             {hidden
                               ? "Descrizione nascosta"
                               : m.description.split("\n")[0]}{" "}
-                            · {format(m.amount)} · {movementKinds[kindOf(m)]} →{" "}
+                            · {format(m.amount)} ·{" "}
+                            {movementKinds[directionOf(m)]} →{" "}
                             {bulkKind && !m.transferId
                               ? movementKinds[bulkKind as MovementKind]
-                              : movementKinds[kindOf(m)]}{" "}
-                            · {categoryOf(m)} → {bulkCategory || categoryOf(m)}
+                              : movementKinds[directionOf(m)]}{" "}
+                            · {categoryOf(m)} →{" "}
+                            {m.transferId
+                              ? categoryOf(m)
+                              : bulkCategory || categoryOf(m)}
                           </li>
                         ))}
                     </ul>
@@ -656,17 +658,14 @@ export default function Movements({
                             selected.includes(m.id) &&
                             (bulkCategory || (bulkKind && !m.transferId)) &&
                             filtered.some((x) => x.id === m.id)
-                              ? {
-                                  ...m,
+                              ? editClassification(m, {
                                   ...(bulkKind && !m.transferId
                                     ? { movementKind: bulkKind as MovementKind }
                                     : {}),
                                   ...(bulkCategory
                                     ? { category: bulkCategory }
                                     : {}),
-                                  categoryOrigin: "manual",
-                                  manualEdited: !!m.importId,
-                                }
+                                })
                               : m,
                           );
                           await onSave(next);
@@ -755,7 +754,7 @@ export default function Movements({
                 {signExplanation(kindOf(m), m.amount) && (
                   <small className="sign-note">
                     {kindOf(m) === "expense"
-                      ? "Rimborso di spesa"
+                      ? "Rimborso di uscita"
                       : "Storno di entrata"}
                   </small>
                 )}
@@ -774,14 +773,14 @@ export default function Movements({
                 Tipo
                 <select
                   disabled={!!m.transferId}
-                  value={kindOf(m)}
+                  value={directionOf(m)}
                   onChange={(e) =>
                     change(m.id, {
                       movementKind: e.target.value as MovementKind,
                     })
                   }
                 >
-                  {Object.entries(movementKinds).map(([k, v]) => (
+                  {Object.entries(selectableMovementKinds).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
@@ -792,6 +791,7 @@ export default function Movements({
                 Categoria
                 <select
                   aria-label="Categoria del movimento"
+                  disabled={!!m.transferId}
                   value={categoryOf(m)}
                   onChange={(e) => change(m.id, { category: e.target.value })}
                 >

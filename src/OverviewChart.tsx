@@ -51,7 +51,7 @@ export default function OverviewChart({
       <div className="section-heading">
         <div>
           <span className="eyebrow">IL QUADRO GENERALE</span>
-          <h2>Entrate e spese nel tempo</h2>
+          <h2>Entrate e uscite nel tempo</h2>
           <p>
             Flussi netti in {currency}, non saldi dei conti. Trasferimenti e Da
             verificare esclusi.
@@ -70,19 +70,19 @@ export default function OverviewChart({
         <p className="insight-empty">Grafico nascosto per privacy.</p>
       ) : !shown.length ? (
         <p className="insight-empty">
-          Nessuna entrata o spesa per questi filtri.
+          Nessuna entrata o uscita per questi filtri.
         </p>
       ) : (
         <>
           <div className="monthly-legend">
             <span>● Entrate nette</span>
-            <span>● Spese nette</span>
+            <span>● Uscite nette</span>
           </div>
           <svg
             className="monthly-chart overview-svg"
             viewBox="0 0 800 290"
             role="img"
-            aria-label="Andamento generale di entrate e spese nette"
+            aria-label="Andamento generale di entrate e uscite nette"
           >
             <text x="4" y="23" fill="var(--muted)" fontSize="14">
               {new Intl.NumberFormat("it-IT", {
@@ -151,7 +151,7 @@ export default function OverviewChart({
                       fill={j ? "var(--negative)" : "var(--positive)"}
                     >
                       <title>
-                        {date} · {j ? "Spese nette" : "Entrate nette"}:{" "}
+                        {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
                         {fmt(v[key])}
                       </title>
                     </circle>
@@ -179,9 +179,9 @@ export default function OverviewChart({
             {all.length > 36
               ? "Grafico limitato agli ultimi 36 periodi con registrazioni. "
               : ""}
-            Importi netti: i rimborsi riducono le spese e gli storni riducono le
-            entrate. I periodi senza registrazioni non sono inventati a zero; le
-            linee collegano soltanto i punti disponibili.
+            Importi netti: i rimborsi riducono le uscite e gli storni riducono
+            le entrate. I periodi senza registrazioni non sono inventati a zero;
+            le linee collegano soltanto i punti disponibili.
           </p>
         </>
       )}
@@ -203,7 +203,7 @@ export default function OverviewChart({
               <tr>
                 <th>Periodo</th>
                 <th>Entrate</th>
-                <th>Spese nette</th>
+                <th>Uscite nette</th>
                 <th>Differenza</th>
               </tr>
             </thead>
