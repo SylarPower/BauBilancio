@@ -27,12 +27,14 @@ import {
   classify,
   internalTransfer,
 } from "./bilancio";
-import { movementCatalog } from "./movement-catalog";
+import CategoryConsolidation from "./CategoryConsolidation";
+import { movementCatalog, categoryHelp } from "./movement-catalog";
 import {
   categoryOf,
   kindOf,
   movementKinds,
   normalizeText,
+  signExplanation,
 } from "./movement-categories";
 import Movements from "./Movements";
 import FideuramImporter from "./FideuramImporter";
@@ -509,6 +511,23 @@ export default function App({
                             <span key={c}>{c}</span>
                           ))}
                         </div>
+                        <details>
+                          <summary>Quale categoria scegliere?</summary>
+                          <dl className="category-help">
+                            {categoryHelp.map(([name, help]) => (
+                              <div key={name}>
+                                <dt>{name}</dt>
+                                <dd>{help}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                        <CategoryConsolidation
+                          store={store}
+                          catalog={catalog}
+                          onSave={save}
+                          hidden={hidden}
+                        />
                         <CategoryForm
                           existing={catalog}
                           onSave={async (c) =>
@@ -925,6 +944,12 @@ function MovementForm({
   catalog: string[];
   onSave: (s: Store) => Promise<void>;
 }) {
+  const [draftAmount, setDraftAmount] = useState(initial?.amount || ""),
+    [draftKind, setDraftKind] = useState(initial ? kindOf(initial) : "expense");
+  let signNote = "";
+  try {
+    signNote = signExplanation(draftKind, amount(draftAmount));
+  } catch {}
   return (
     <Editor
       onSubmit={async (f) => {
@@ -990,7 +1015,8 @@ function MovementForm({
           name="amount"
           inputMode="decimal"
           required
-          defaultValue={initial?.amount}
+          value={draftAmount}
+          onChange={(e) => setDraftAmount(e.target.value)}
           placeholder="-45,50 per una spesa; 100 per un’entrata"
         />
       </label>
@@ -1007,7 +1033,8 @@ function MovementForm({
         Tipo
         <select
           name="kind"
-          defaultValue={initial ? kindOf(initial) : "expense"}
+          value={draftKind}
+          onChange={(e) => setDraftKind(e.target.value as typeof draftKind)}
         >
           {Object.entries(movementKinds).map(([k, v]) => (
             <option key={k} value={k}>
@@ -1016,6 +1043,11 @@ function MovementForm({
           ))}
         </select>
       </label>
+      {signNote && (
+        <p role="status" className="sign-note">
+          {signNote}
+        </p>
+      )}
       <label>
         Categoria
         <select

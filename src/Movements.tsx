@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { parseNumber, type Store, type Movement } from "./model";
 import {
   categoryOf,
+  signExplanation,
   normalizeText,
   kindOf,
   movementKinds,
@@ -142,7 +143,17 @@ export default function Movements({
     );
   const nowSummary = movementSummary(nowRows),
     beforeSummary = movementSummary(beforeRows);
-  function change(id: string, fields: object) {
+  function change(
+    id: string,
+    fields: { movementKind?: MovementKind; category?: string },
+  ) {
+    const current = store.movements.find((m) => m.id === id);
+    const note =
+      current && fields.movementKind
+        ? signExplanation(fields.movementKind, current.amount)
+        : "";
+    if (note && !window.confirm(note + " Confermi questa classificazione?"))
+      return;
     const next = structuredClone(store);
     Object.assign(
       next.movements.find((m) => m.id === id)!,
@@ -546,6 +557,12 @@ export default function Movements({
                     aria-label="Anteprima modifiche massive"
                   >
                     <h3>Controlla prima di confermare</h3>
+                    <p className="sign-note">
+                      Una Spesa positiva è un rimborso e riduce le spese nette;
+                      un’Entrata negativa è uno storno e riduce le entrate
+                      nette. Per i movimenti ordinari usa Spesa con segno
+                      negativo ed Entrata con segno positivo.
+                    </p>
                     <p>
                       {
                         selected.filter((id) =>
@@ -669,6 +686,9 @@ export default function Movements({
                   <p className="movement-description">
                     {hidden ? "Dettagli nascosti per privacy." : m.description}
                   </p>
+                  {m.bank?.category && (
+                    <small>Categoria originale banca: {m.bank.category}</small>
+                  )}
                   <small>
                     Origine categoria:{" "}
                     {m.categoryOrigin === "manual"
@@ -679,7 +699,16 @@ export default function Movements({
                   </small>
                 </details>
               </div>
-              <strong>{format(m.amount)}</strong>
+              <strong>
+                {format(m.amount)}
+                {signExplanation(kindOf(m), m.amount) && (
+                  <small className="sign-note">
+                    {kindOf(m) === "expense"
+                      ? "Rimborso di spesa"
+                      : "Storno di entrata"}
+                  </small>
+                )}
+              </strong>
               {onEdit && (
                 <button
                   className="movement-edit icon-btn"

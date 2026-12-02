@@ -56,3 +56,7 @@ Logo vettoriale e icone PNG coerenti (favicon, Apple Touch, PWA); nessun ingress
 ### Verifica movimenti e importi
 
 Registro con contatore Da verificare per valuta, scorciatoia che rimuove gli altri filtri, etichette sulle righe e selezione multipla (singole righe o pagina, massimo 40 per pagina). Anteprima e conferma per tipo/categoria, nessuna modifica massiva a importi, date o conti; tipo protetto per trasferimenti collegati. Selezione azzerata al cambio filtri o al salvataggio. Filtri importo minimo/massimo inclusivi e con segno, con Decimal e validazione, anche per grafici e confronto mensile. Verifica aggiornata: 97 test unitari, 44 browser più smoke Pages separato. Firebase resta simulato nei test.
+
+### Categorie e segni
+
+Categorie standard separate Affitto, Mutuo, Casa e manutenzione, Affitti percepiti. Guida contestuale e accorpamento storico con anteprima e conferma: movimenti e regole aggiornati senza cambiare dati originali banca, date, tipi o importi. Le categorie bancarie non sono unificate silenziosamente; le categorie standard restano selezionabili anche vuote. Spesa positiva = rimborso, entrata negativa = storno: spiegazioni nel modulo, etichette nel registro e conferma per cambio rapido del tipo, senza inversioni di segno.
