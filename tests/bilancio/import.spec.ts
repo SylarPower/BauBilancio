@@ -42,14 +42,12 @@ async function workbook(invalid = false) {
 }
 async function open(page: Page, replace = false, invalid = false) {
   await page.getByRole("button", { name: "Importa Excel Fideuram" }).click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "sintetico.xlsx",
-      mimeType:
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      buffer: await workbook(invalid),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "sintetico.xlsx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: await workbook(invalid),
+  });
   await page
     .getByLabel("Conto di destinazione")
     .selectOption({ label: "Fideuram test" });
@@ -152,23 +150,19 @@ test("replace requires name and refuses partial workbook atomically", async ({
 test("corrupt workbook and CSV do not create movements", async ({ page }) => {
   const cloud = await start(page);
   await page.getByRole("button", { name: "Importa Excel Fideuram" }).click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "old.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("bad"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "old.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("bad"),
+  });
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     ".xlsx",
   );
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.xlsx",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from("bad"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.xlsx",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("bad"),
+  });
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "Excel non valido",
   );

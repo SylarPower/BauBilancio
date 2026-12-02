@@ -1,0 +1,156 @@
+import { test, expect } from "@playwright/test";
+import { mockCloud, signIn } from "./cloud-helpers";
+import {
+  emptyBilancio,
+  newAccount,
+  internalTransfer,
+} from "../../src/bilancio";
+async function setup(page: any) {
+  await page.goto("/");
+  const cloud = await mockCloud(page),
+    s = emptyBilancio();
+  s.assets = [
+    newAccount("Conto", "", "EUR", "", ""),
+    newAccount("Altro", "", "EUR", "", ""),
+  ];
+  s.movements = [
+    ["a", "-100"],
+    ["b", "-20"],
+    ["c", "20"],
+  ].map(([id, amount]) => ({
+    id,
+    amount,
+    assetId: s.assets[0].id,
+    currency: "EUR",
+    date: "2025-01-02",
+    description: "Test " + id,
+    movementKind: "review",
+    category: "Da categorizzare",
+    importId: "synthetic",
+  }));
+  cloud.remote = s;
+  await page.getByRole("button", { name: "Accedi o crea account" }).click();
+  await signIn(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  return cloud;
+}
+test("signed inclusive amount range, invalid range and reset", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.locator(".movement-filter-panel summary").click();
+  await page.getByLabel("Importo minimo", { exact: true }).fill("-100,00");
+  await page.getByLabel("Importo massimo", { exact: true }).fill("-20");
+  await expect(page.locator(".movement-row")).toHaveCount(2);
+  await page.getByLabel("Importo massimo", { exact: true }).fill("-101");
+  await expect(page.getByRole("alert")).toContainText("minimo");
+  await expect(page.locator(".movement-row")).toHaveCount(0);
+  await page.getByLabel("Importo minimo", { exact: true }).fill("abc");
+  await expect(page.getByRole("alert")).toContainText("validi");
+  await page.getByRole("button", { name: "Azzera filtri" }).click();
+  await expect(page.locator(".movement-row")).toHaveCount(3);
+});
+test("review shortcut clears narrowing filters; bulk preview changes only selected and protects reimports", async ({
+  page,
+}) => {
+  const cloud = await setup(page);
+  await expect(page.locator(".review-banner")).toContainText("3 da verificare");
+  await page.getByRole("button", { name: "Mostra da verificare" }).click();
+  await expect(page.locator(".review-badge")).toHaveCount(3);
+  await page.getByLabel("Seleziona movimento Test a", { exact: true }).check();
+  await page.getByLabel("Seleziona movimento Test b", { exact: true }).check();
+  await page.getByLabel("Tipo per selezionati").selectOption("expense");
+  await page
+    .getByLabel("Categoria per selezionati")
+    .selectOption("Casa e manutenzione");
+  const writes = cloud.writes;
+  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
+  expect(cloud.writes).toBe(writes);
+  await expect(
+    page.getByRole("region", { name: "Anteprima modifiche massive" }),
+  ).toContainText("2 movimenti");
+  await page
+    .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .click();
+  await expect(page.locator(".movement-row")).toHaveCount(1);
+  expect(
+    cloud.document?.movements.filter((m) => m.movementKind === "expense"),
+  ).toHaveLength(2);
+  expect(
+    cloud.document?.movements.find((m) => m.id === "a")?.manualEdited,
+  ).toBe(true);
+  expect(
+    cloud.document?.movements.find((m) => m.id === "c")?.movementKind,
+  ).toBe("review");
+  expect(cloud.document?.movements.map((m) => m.amount)).toEqual([
+    "-100",
+    "-20",
+    "20",
+  ]);
+});
+test("failed bulk write does not report success or alter loaded data", async ({
+  page,
+}) => {
+  const cloud = await setup(page);
+  await page.getByLabel("Seleziona questa pagina", { exact: false }).check();
+  await page.getByLabel("Tipo per selezionati").selectOption("expense");
+  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
+  cloud.fail = true;
+  await page
+    .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .click();
+  await expect(page.getByRole("alert").last()).toContainText("Conflitto");
+  expect(
+    cloud.document?.movements.every((m) => m.movementKind === "review"),
+  ).toBe(true);
+});
+
+test("linked transfers retain type in bulk, compact mobile controls do not overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/");
+  const cloud = await mockCloud(page),
+    s = emptyBilancio();
+  s.assets = [
+    newAccount("Uno", "", "EUR", "", ""),
+    newAccount("Due", "", "EUR", "", ""),
+  ];
+  cloud.remote = internalTransfer(
+    s,
+    s.assets[0].id,
+    s.assets[1].id,
+    "10",
+    "2025-01-02",
+  );
+  await page.getByRole("button", { name: "Accedi o crea account" }).click();
+  await signIn(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  await page.getByLabel("Seleziona questa pagina", { exact: false }).check();
+  await page.getByLabel("Tipo per selezionati").selectOption("expense");
+  await page
+    .getByLabel("Categoria per selezionati")
+    .selectOption("Casa e manutenzione");
+  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .click();
+  await expect(page.getByLabel("Tipo per selezionati")).toHaveCount(0);
+  expect(
+    cloud.document?.movements.every(
+      (m) =>
+        m.movementKind === "transfer" && m.category === "Casa e manutenzione",
+    ),
+  ).toBe(true);
+});

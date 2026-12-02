@@ -1,3 +1,4 @@
+import { demoBilancio } from "../../src/bilancio";
 import { test, expect, type Page } from "@playwright/test";
 import { mockCloud, signIn } from "./cloud-helpers";
 import { emptyBilancio, newAccount } from "../../src/bilancio";
@@ -189,9 +190,10 @@ for (const width of [320, 390, 768, 1440])
       await page.goto("/");
       await page.evaluate((t) => localStorage.setItem("bau-theme", t), theme);
       await page.reload();
-      await page
-        .getByRole("button", { name: "Prova con dati di esempio" })
-        .click();
+      const cloud = await mockCloud(page);
+      cloud.remote = demoBilancio();
+      await page.getByRole("button", { name: "Accedi o crea account" }).click();
+      await signIn(page);
       for (const name of ["Bilancio", "Movimenti", "Conti e categorie"]) {
         await go(page, name);
         expect(

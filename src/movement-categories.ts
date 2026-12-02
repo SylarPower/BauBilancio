@@ -174,3 +174,17 @@ export function movementSummary(movements: Movement[]) {
     months: [...months].sort((a, b) => a[0].localeCompare(b[0])),
   };
 }
+
+/** Opposite signs are explicit reversals, never silently flipped. */
+export function signExplanation(kind: string, value: string) {
+  try {
+    const n = new Decimal(value);
+    if (kind === "expense" && n.gt(0))
+      return "Rimborso di spesa: l’importo positivo riduce le spese nette. Se è una normale entrata, scegli Entrata.";
+    if (kind === "income" && n.lt(0))
+      return "Storno di entrata: l’importo negativo riduce le entrate nette. Se è una normale spesa, scegli Spesa.";
+    return "";
+  } catch {
+    return "";
+  }
+}

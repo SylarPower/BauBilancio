@@ -9,7 +9,7 @@ Bilancio personale multi-conto, movimenti e categorie. React + TypeScript + Vite
 - L’estratto non contiene un ID bancario stabile: identità composta dai campi originali. Cambiamenti bancari di data/importo/descrizione non sono abbinabili con certezza; nessuna riconciliazione bancaria automatica.
 - Categorie estendibili e regole per descrizione/conto. Correzioni manuali prioritarie; storico solo dopo anteprima e conferma. Ambiguità → Da verificare.
 - Grafici per categoria e andamento mensile, filtri, confronto con mese precedente completo/parziale. Nessuna conversione valutaria. Trasferimenti esclusi da entrate/spese.
-- Chiaro/AMOLED, modalità importi nascosti, demo sintetica, esportazione JSON dal profilo.
+- Chiaro/AMOLED, modalità importi nascosti, esportazione JSON dal profilo.
 
 ## Firebase, non Supabase
 
@@ -48,3 +48,15 @@ Ripetere lo smoke test del pacchetto pubblicabile dopo `npm run prepare:pages` c
 ```sh
 BAU_BASE_PATH=/BauBilancio/ BAU_PAGES_SMOKE=1 BAU_TEST_PRODUCTION=1 BAU_USE_PACKAGED_CHROMIUM=1 npm run test:e2e -- tests/bilancio/pages.spec.ts
 ```
+
+### Rifinitura identità e interazioni
+
+Logo vettoriale e icone PNG coerenti (favicon, Apple Touch, PWA); nessun ingresso demo nell’app. Filtri chiusi inizialmente con conteggio filtri attivi e valuta sempre visibili. Modifica tramite matita con nome accessibile e area di tocco 44×44 px, senza una riga dedicata. Paginazione solo con più pagine. La suite aggiornata passa 97 test unitari e 40 test browser, più lo smoke test Pages separato. I dati sintetici sono usati dai test tramite Firebase simulato, non da un accesso demo nell’interfaccia.
+
+### Verifica movimenti e importi
+
+Registro con contatore Da verificare per valuta, scorciatoia che rimuove gli altri filtri, etichette sulle righe e selezione multipla (singole righe o pagina, massimo 40 per pagina). Anteprima e conferma per tipo/categoria, nessuna modifica massiva a importi, date o conti; tipo protetto per trasferimenti collegati. Selezione azzerata al cambio filtri o al salvataggio. Filtri importo minimo/massimo inclusivi e con segno, con Decimal e validazione, anche per grafici e confronto mensile. Verifica aggiornata: 97 test unitari, 44 browser più smoke Pages separato. Firebase resta simulato nei test.
+
+### Categorie e segni
+
+Categorie standard separate Affitto, Mutuo, Casa e manutenzione, Affitti percepiti. Guida contestuale e accorpamento storico con anteprima e conferma: movimenti e regole aggiornati senza cambiare dati originali banca, date, tipi o importi. Le categorie bancarie non sono unificate silenziosamente; le categorie standard restano selezionabili anche vuote. Spesa positiva = rimborso, entrata negativa = storno: spiegazioni nel modulo, etichette nel registro e conferma per cambio rapido del tipo, senza inversioni di segno.
