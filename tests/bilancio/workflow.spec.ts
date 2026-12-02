@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { mockCloud, signIn } from "./cloud-helpers";
 import { emptyBilancio, newAccount } from "../../src/bilancio";
 async function start(page: any) {
+  await page.clock.install({ time: new Date("2025-02-20T12:00:00Z") });
   await page.goto("/");
   const cloud = await mockCloud(page),
     s = emptyBilancio();

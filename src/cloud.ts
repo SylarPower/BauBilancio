@@ -20,6 +20,78 @@ type Session = {
 let session: Session | undefined;
 let generation = 0;
 let queue: Promise<unknown> = Promise.resolve();
+const sessionKey = "bau-access-session";
+function remember() {
+  try {
+    if (session?.ready)
+      sessionStorage.setItem(
+        sessionKey,
+        JSON.stringify({ uid: session.uid, refresh: session.refresh }),
+      );
+  } catch {
+    /* access can still work without browser storage */
+  }
+}
+export function cloudHasSession() {
+  try {
+    return !!sessionStorage.getItem(sessionKey);
+  } catch {
+    return false;
+  }
+}
+let restoring: Promise<Store | undefined> | undefined;
+export function cloudRestore(): Promise<Store | undefined> {
+  if (restoring) return restoring;
+  restoring = (async () => {
+    let saved: { uid: string; refresh: string };
+    try {
+      saved = JSON.parse(sessionStorage.getItem(sessionKey) || "null");
+    } catch {
+      return undefined;
+    }
+    if (
+      typeof saved?.uid !== "string" ||
+      typeof saved?.refresh !== "string" ||
+      !saved.uid ||
+      !saved.refresh
+    )
+      return undefined;
+    const ticket = generation;
+    const current: Session = {
+      uid: saved.uid,
+      refresh: saved.refresh,
+      token: "",
+      expires: 0,
+      revision: 0,
+      ready: false,
+    };
+    session = current;
+    try {
+      const bearer = await token(current);
+      const info = await authRequest("lookup", { idToken: bearer });
+      if (ticket !== generation || session !== current)
+        throw Error("Accesso annullato.");
+      if (
+        !info.users?.[0]?.emailVerified ||
+        info.users[0].disabled ||
+        info.users[0].localId !== current.uid
+      ) {
+        cloudLogout();
+        throw Error("Accedi di nuovo per continuare.");
+      }
+      const document = await cloudRead();
+      if (!document) throw Error("Archivio non disponibile. Accedi di nuovo.");
+      cloudUseLoaded();
+      return document;
+    } catch (e) {
+      if (session === current) session = undefined;
+      throw e;
+    }
+  })().finally(() => {
+    restoring = undefined;
+  });
+  return restoring;
+}
 function passwordCheck(password: string) {
   if (password.length < 10 || password.length > 128)
     throw Error("Usa una password da 10 a 128 caratteri.");
@@ -33,7 +105,7 @@ async function responseJson(response: Response) {
     /TOO_MANY_ATTEMPTS|QUOTA_EXCEEDED|RESOURCE_EXHAUSTED/.test(code)
   )
     throw Error(
-      "Troppe richieste o quota gratuita raggiunta. Attendi prima di riprovare; non richiedere altre email.",
+      "Troppe richieste. Attendi prima di riprovare; non richiedere altre email.",
     );
   if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(code))
     throw Error(
@@ -41,7 +113,7 @@ async function responseJson(response: Response) {
     );
   if (/EMAIL_EXISTS/.test(code))
     throw Error(
-      "Registrazione non completata. Se hai già un account Firebase, usa Accedi o Password dimenticata.",
+      "Registrazione non completata. Se hai già un account, usa Accedi o Password dimenticata.",
     );
   if (/INVALID_OOB_CODE|EXPIRED_OOB_CODE/.test(code))
     throw Error("Link email scaduto o non valido. Richiedi un nuovo link.");
@@ -50,12 +122,10 @@ async function responseJson(response: Response) {
   if (
     /OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND|API_KEY_INVALID/.test(code)
   )
-    throw Error(
-      "Configurazione Firebase non disponibile: il gestore deve verificare Email/Password e la configurazione web.",
-    );
+    throw Error("Accesso al momento non disponibile. Riprova più tardi.");
   if (response.status === 403 || /PERMISSION_DENIED/.test(code))
     throw Error(
-      "Accesso Firestore negato. Verifica email confermata e pubblicazione delle regole di sicurezza bauBilancio; nessun dato sovrascritto.",
+      "Accesso ai dati non consentito. Verifica di aver confermato l’email; nessun dato è stato sovrascritto.",
     );
   if (
     response.status === 409 ||
@@ -66,15 +136,15 @@ async function responseJson(response: Response) {
     );
   if (/INVALID_EMAIL/.test(code))
     throw Error("Inserisci un indirizzo email valido.");
-  throw Error(
-    "Operazione Firebase non riuscita. Riprova più tardi; nessun salvataggio dichiarato riuscito.",
-  );
+  throw Error("Operazione non riuscita. Riprova più tardi.");
 }
 async function send(url: string, init: RequestInit = {}) {
   return fetch(url, {
     ...init,
     cache: "no-store",
     signal: AbortSignal.timeout(20000),
+  }).catch(() => {
+    throw Error("Connessione non disponibile. Controlla la rete e riprova.");
   });
 }
 async function authRequest(action: string, body: Record<string, unknown>) {
@@ -96,6 +166,9 @@ async function credentials(email: string, password: string) {
 export function cloudLogout() {
   generation++;
   session = undefined;
+  try {
+    sessionStorage.removeItem(sessionKey);
+  } catch {}
 }
 export function cloudActive() {
   return !!session?.ready;
@@ -116,12 +189,23 @@ async function token(current: Session) {
               refresh_token: current.refresh,
             }).toString(),
           },
-        ),
+        ).then((response) => {
+          if ([400, 401, 403].includes(response.status) && session === current)
+            cloudLogout();
+          return response;
+        }),
       );
       if (session !== current) throw Error("Sessione terminata.");
       current.token = data.id_token;
       current.refresh = data.refresh_token;
+      if (data.user_id && data.user_id !== current.uid) {
+        cloudLogout();
+        throw Error("Accesso non valido. Accedi di nuovo.");
+      }
+      if (!data.id_token || !data.refresh_token)
+        throw Error("Accesso non valido. Accedi di nuovo.");
       current.expires = Date.now() + Number(data.expires_in) * 1000;
+      remember();
     })().finally(() => {
       current.renewing = undefined;
     });
@@ -182,7 +266,9 @@ export async function cloudRead() {
   try {
     document = JSON.parse(data.fields.payload.stringValue);
   } catch {
-    throw Error("Documento cloud non valido: nessun dato locale sostituito.");
+    throw Error(
+      "Non è stato possibile leggere i dati. Nessuna modifica effettuata.",
+    );
   }
   const revision = Number(data.fields.revision?.integerValue);
   if (
@@ -191,13 +277,18 @@ export async function cloudRead() {
     revision < 1 ||
     !data.updateTime
   )
-    throw Error("Documento cloud non valido: nessun dato locale sostituito.");
+    throw Error(
+      "Non è stato possibile leggere i dati. Nessuna modifica effettuata.",
+    );
   current.revision = revision;
   current.updateTime = data.updateTime;
   return document;
 }
 export function cloudUseLoaded() {
-  if (session) session.ready = true;
+  if (session) {
+    session.ready = true;
+    remember();
+  }
 }
 export function cloudSave(document: Store, initial = false): Promise<void> {
   const current = session;
@@ -221,7 +312,7 @@ export function cloudSave(document: Store, initial = false): Promise<void> {
         throw Error("Dati non validi: invio annullato.");
       if (new TextEncoder().encode(payload).length > 900000)
         throw Error(
-          "Archivio troppo grande per il documento Firestore. Nessun dato sovrascritto: conserva una copia dal Profilo.",
+          "Archivio troppo grande per essere salvato. Nessun dato è stato sovrascritto.",
         );
       const bearer = await token(current);
       const data = await responseJson(
@@ -256,6 +347,7 @@ export function cloudSave(document: Store, initial = false): Promise<void> {
       current.updateTime = data.writeResults[0].updateTime;
       current.revision++;
       current.ready = true;
+      remember();
     } catch (err) {
       current.ready = false;
       throw err;

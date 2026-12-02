@@ -11,6 +11,15 @@ export async function mockCloud(page: Page) {
     async (route) => {
       const r = route.request(),
         path = new URL(r.url()).pathname;
+      if (path.endsWith("/token"))
+        return route.fulfill({
+          json: {
+            id_token: "test-token",
+            refresh_token: "test-refresh",
+            user_id: "test-uid",
+            expires_in: "3600",
+          },
+        });
       if (path.endsWith("accounts:signInWithPassword"))
         return route.fulfill({
           json: {

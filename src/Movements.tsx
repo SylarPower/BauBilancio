@@ -1,5 +1,6 @@
 import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
+import { presetRange, previousRange, validRange } from "./periods";
 import OverviewChart from "./OverviewChart";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
@@ -38,10 +39,16 @@ export default function Movements({
     [account, setAccount] = useState(""),
     [kind, setKind] = useState(""),
     [category, setCategory] = useState(""),
-    [from, setFrom] = useState(""),
-    [to, setTo] = useState(""),
+    [from, setFrom] = useState(
+      view === "insights" ? presetRange("month").from : "",
+    ),
+    [to, setTo] = useState(view === "insights" ? presetRange("month").to : ""),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
+  const [periodPreset, setPeriodPreset] = useState("month"),
+    [compareMode, setCompareMode] = useState("previous"),
+    [compareFrom, setCompareFrom] = useState(""),
+    [compareTo, setCompareTo] = useState("");
   const [sort, setSort] = useState("date-desc");
   const [minAmount, setMinAmount] = useState(""),
     [maxAmount, setMaxAmount] = useState("");
@@ -94,6 +101,7 @@ export default function Movements({
         (!category || categoryOf(m) === category) &&
         m.currency === currency &&
         inRange(m) &&
+        (!(from && to) || from <= to) &&
         (!from || m.date >= from) &&
         (!to || m.date <= to) &&
         normalizeText(
@@ -130,25 +138,15 @@ export default function Movements({
             style: "currency",
             currency,
           }).format(Number(n.toString()));
-  const anchor = to || new Date().toISOString().slice(0, 10),
-    month = anchor.slice(0, 7),
-    first = month + "-01";
-  const d = new Date(first + "T12:00:00Z");
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  const previous = d.toISOString().slice(0, 7);
-  const lastDay = new Date(
-    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
-  ).getUTCDate();
-  const complete = anchor.endsWith(String(lastDay).padStart(2, "0"));
-  const prevDays = new Date(
-    Date.UTC(Number(previous.slice(0, 4)), Number(previous.slice(5, 7)), 0),
-  ).getUTCDate();
-  const priorEnd =
-    previous +
-    "-" +
-    String(
-      complete ? prevDays : Math.min(Number(anchor.slice(8)), prevDays),
-    ).padStart(2, "0");
+  const comparisonRange =
+    compareMode === "custom"
+      ? { from: compareFrom, to: compareTo }
+      : previousRange(
+          { from, to },
+          periodPreset === "month" || periodPreset === "previous-month",
+        );
+  const comparisonValid =
+    validRange({ from, to }) && validRange(comparisonRange);
   const comparisonRows = store.movements.filter(
     (m) =>
       (!account || m.assetId === account) &&
@@ -160,12 +158,12 @@ export default function Movements({
         m.description + " " + categoryOf(m) + " " + m.amount,
       ).includes(normalizeText(search)),
   );
-  const nowRows = comparisonRows.filter(
-      (m) => m.date >= first && m.date <= anchor,
-    ),
-    beforeRows = comparisonRows.filter(
-      (m) => m.date >= previous + "-01" && m.date <= priorEnd,
-    );
+  const nowRows = filtered,
+    beforeRows = comparisonValid
+      ? comparisonRows.filter(
+          (m) => m.date >= comparisonRange.from && m.date <= comparisonRange.to,
+        )
+      : [];
   const nowSummary = movementSummary(nowRows),
     beforeSummary = movementSummary(beforeRows);
   function change(
@@ -192,8 +190,8 @@ export default function Movements({
     account,
     kind,
     category,
-    from,
-    to,
+    view === "register" ? from : "",
+    view === "register" ? to : "",
     minAmount,
     maxAmount,
     currency !== "EUR" ? currency : "",
@@ -202,7 +200,98 @@ export default function Movements({
     current = Math.min(page, max);
   return (
     <>
-      <section className="card content-card movement-tools">
+      {view === "insights" && (
+        <section className="card content-card period-panel">
+          <div className="period-grid">
+            <label>
+              Periodo
+              <select
+                value={periodPreset}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPeriodPreset(v);
+                  if (v !== "custom") {
+                    const range = presetRange(v);
+                    setFrom(range.from);
+                    setTo(range.to);
+                  }
+                }}
+              >
+                <option value="month">Mese corrente</option>
+                <option value="previous-month">Mese precedente</option>
+                <option value="last30">Ultimi 30 giorni</option>
+                <option value="custom">Scegli le date</option>
+              </select>
+            </label>
+            <label>
+              Confronta con
+              <select
+                value={compareMode}
+                onChange={(e) => setCompareMode(e.target.value)}
+              >
+                <option value="previous">Periodo precedente</option>
+                <option value="custom">Un altro periodo</option>
+                <option value="none">Nessun confronto</option>
+              </select>
+            </label>
+          </div>
+          <p>
+            {from} — {to}
+            {compareMode !== "none" && comparisonValid
+              ? ` · Confronto: ${comparisonRange.from} — ${comparisonRange.to}`
+              : ""}
+          </p>
+          {periodPreset === "custom" && (
+            <div className="period-grid">
+              <label>
+                Inizio periodo
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                Fine periodo
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          {compareMode === "custom" && (
+            <div className="period-grid">
+              <label>
+                Inizio confronto
+                <input
+                  type="date"
+                  value={compareFrom}
+                  onChange={(e) => setCompareFrom(e.target.value)}
+                />
+              </label>
+              <label>
+                Fine confronto
+                <input
+                  type="date"
+                  value={compareTo}
+                  onChange={(e) => setCompareTo(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          {(!validRange({ from, to }) ||
+            (compareMode === "custom" && !comparisonValid)) && (
+            <p role="alert" className="error">
+              Scegli un intervallo di date valido.
+            </p>
+          )}
+        </section>
+      )}
+      <section
+        className={`card content-card movement-tools ${view === "insights" ? "insights-tools" : ""}`}
+      >
         <div className="section-heading">
           <div>
             <h2>Importazione e filtri</h2>
@@ -275,22 +364,33 @@ export default function Movements({
                   ))}
               </select>
             </label>
-            <label>
-              Dal
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </label>
-            <label>
-              Al
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </label>
+            {view === "register" && (
+              <>
+                {" "}
+                <label>
+                  Dal
+                  <input
+                    type="date"
+                    value={from}
+                    onChange={(e) => {
+                      setFrom(e.target.value);
+                      setPeriodPreset("custom");
+                    }}
+                  />
+                </label>
+                <label>
+                  Al
+                  <input
+                    type="date"
+                    value={to}
+                    onChange={(e) => {
+                      setTo(e.target.value);
+                      setPeriodPreset("custom");
+                    }}
+                  />
+                </label>
+              </>
+            )}
             <label>
               Importo minimo
               <input
@@ -346,8 +446,10 @@ export default function Movements({
               setAccount("");
               setKind("");
               setCategory("");
-              setFrom("");
-              setTo("");
+              if (view === "register") {
+                setFrom("");
+                setTo("");
+              }
               setCurrency("EUR");
               setMinAmount("");
               setMaxAmount("");
@@ -360,13 +462,8 @@ export default function Movements({
       </section>
       {view === "insights" && (
         <>
-          <OverviewChart
-            movements={filtered}
-            hidden={hidden}
-            currency={currency}
-          />
           <section className="card content-card movement-summary">
-            <h2>Nel periodo e nei filtri selezionati</h2>
+            <h2>Il periodo in breve</h2>
             <div className="movement-metrics">
               <p>
                 Entrate
@@ -389,50 +486,66 @@ export default function Movements({
             </div>
             <p>
               {summary.transfers} trasferimenti · {summary.review} da verificare
-              · Importi nominali. Nessuna conversione tra valute.
+              · {currency}
             </p>
           </section>
-          <section className="card content-card">
-            <h2>Confronto con il mese precedente</h2>
-            <p>
-              {first} — {anchor} rispetto a {previous}-01 — {priorEnd}.{" "}
-              {complete
-                ? "Mesi di calendario completi"
-                : "Mese parziale, confronto fino allo stesso giorno (limitato alla durata del mese)"}
-              . Questo confronto usa conto, valuta, tipo, categoria e ricerca;
-              importo minimo e massimo sono inclusi, mentre la data iniziale non
-              lo restringe. La presenza di righe non certifica la completezza
-              dell’estratto.
-            </p>
-            {!nowRows.length || !beforeRows.length ? (
+          {compareMode !== "none" && (
+            <section className="card content-card">
+              <h2>Rispetto al periodo di confronto</h2>
               <p>
-                Dati assenti in almeno uno dei periodi: confronto non
-                disponibile, non zero.
+                {comparisonValid
+                  ? `${from} — ${to} rispetto a ${comparisonRange.from} — ${comparisonRange.to}.`
+                  : "Scegli le date da confrontare."}{" "}
+                {periodPreset === "month" && compareMode === "previous"
+                  ? "Mese in corso fino a oggi, confrontato con gli stessi giorni del mese precedente."
+                  : ""}{" "}
+                Le variazioni riguardano i dati registrati: periodi senza
+                registrazioni non equivalgono a zero.
               </p>
-            ) : (
-              <div className="movement-metrics movement-comparison">
-                {[
-                  ["Entrate", nowSummary.income, beforeSummary.income],
-                  ["Uscite nette", nowSummary.expense, beforeSummary.expense],
-                ].map(([label, a, b]) => (
-                  <p key={String(label)}>
-                    {String(label)}
-                    <strong>
-                      {format(a as Decimal)} · prima {format(b as Decimal)}
-                    </strong>
-                    <span>
-                      Variazione{" "}
-                      {format(
-                        new Decimal((a as Decimal).toString()).sub(
-                          (b as Decimal).toString(),
-                        ),
-                      )}
-                    </span>
-                  </p>
-                ))}
-              </div>
-            )}
-          </section>
+              {!nowRows.length || !beforeRows.length ? (
+                <p>
+                  Dati assenti in almeno uno dei periodi: confronto non
+                  disponibile, non zero.
+                </p>
+              ) : (
+                <div className="movement-metrics movement-comparison">
+                  {[
+                    ["Entrate", nowSummary.income, beforeSummary.income],
+                    ["Uscite nette", nowSummary.expense, beforeSummary.expense],
+                  ].map(([label, a, b]) => (
+                    <p key={String(label)}>
+                      {String(label)}
+                      <strong>
+                        {format(a as Decimal)} · prima {format(b as Decimal)}
+                      </strong>
+                      <span>
+                        Variazione{" "}
+                        {format(
+                          new Decimal((a as Decimal).toString()).sub(
+                            (b as Decimal).toString(),
+                          ),
+                        )}
+                        {(b as Decimal).isZero()
+                          ? " · percentuale non disponibile"
+                          : ` · ${new Decimal((a as Decimal).toString())
+                              .sub((b as Decimal).toString())
+                              .div((b as Decimal).abs())
+                              .mul(100)
+                              .toDecimalPlaces(1)
+                              .toString()}%`}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+          <OverviewChart
+            movements={filtered}
+            hidden={hidden}
+            currency={currency}
+          />
+
           <MovementInsights
             movements={filtered}
             hidden={hidden}

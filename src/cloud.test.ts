@@ -100,7 +100,7 @@ it("permission denied non crea archivio sostitutivo", async () => {
     json(user),
     json({ error: { status: "PERMISSION_DENIED" } }, 403),
   );
-  await expect(cloudOpen("a", "b")).rejects.toThrow("regole");
+  await expect(cloudOpen("a", "b")).rejects.toThrow("non consentito");
   expect(f).toHaveBeenCalledTimes(3);
   expect(cloudActive()).toBe(false);
 });
@@ -110,7 +110,7 @@ it("documento corrotto non apre sessione pronta", async () => {
     json(user),
     json({ fields: { payload: { stringValue: "{}" } } }),
   );
-  await expect(cloudOpen("a", "b")).rejects.toThrow("non valido");
+  await expect(cloudOpen("a", "b")).rejects.toThrow("leggere i dati");
   expect(cloudActive()).toBe(false);
 });
 it("logout durante login ignora risposta tardiva", async () => {
@@ -253,4 +253,68 @@ it("logout durante lettura ignora risposta", async () => {
   resolve(json(saved()));
   await expect(work).rejects.toThrow("Sessione terminata");
   expect(cloudActive()).toBe(false);
+});
+
+import { cloudRestore, cloudHasSession } from "./cloud";
+function tabSession() {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => values.get(k) || null,
+    setItem: (k: string, v: string) => values.set(k, v),
+    removeItem: (k: string) => values.delete(k),
+  };
+  vi.stubGlobal("sessionStorage", storage);
+  storage.setItem(
+    "bau-access-session",
+    JSON.stringify({ uid: "test-uid", refresh: "test-refresh" }),
+  );
+  return storage;
+}
+it("restore renews verified session and reads without creating or writing financial data", async () => {
+  const storage = tabSession();
+  const f = mock(
+    json({
+      id_token: "renewed",
+      refresh_token: "rotated",
+      user_id: "test-uid",
+      expires_in: "3600",
+    }),
+    json(user),
+    json(saved()),
+  );
+  await cloudRestore();
+  expect(cloudActive()).toBe(true);
+  expect(f).toHaveBeenCalledTimes(3);
+  expect(storage.getItem("bau-access-session")).toContain("rotated");
+  expect(storage.getItem("bau-access-session")).not.toContain("assets");
+  cloudLogout();
+  expect(cloudHasSession()).toBe(false);
+});
+it("restore rejects mismatched owner before reading the archive", async () => {
+  tabSession();
+  const f = mock(
+    json({
+      id_token: "renewed",
+      refresh_token: "rotated",
+      user_id: "different-uid",
+      expires_in: "3600",
+    }),
+  );
+  await expect(cloudRestore()).rejects.toThrow("Accesso non valido");
+  expect(f).toHaveBeenCalledTimes(1);
+  expect(cloudActive()).toBe(false);
+  expect(cloudHasSession()).toBe(false);
+});
+it("temporary network failure retains tab access for retry but never opens an archive", async () => {
+  tabSession();
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(Error("network")));
+  await expect(cloudRestore()).rejects.toThrow("Connessione");
+  expect(cloudActive()).toBe(false);
+  expect(cloudHasSession()).toBe(true);
+});
+it("revoked access is removed instead of endlessly attempting restore", async () => {
+  tabSession();
+  mock(json({ error: { message: "TOKEN_EXPIRED" } }, 400));
+  await expect(cloudRestore()).rejects.toThrow();
+  expect(cloudHasSession()).toBe(false);
 });
