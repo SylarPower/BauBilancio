@@ -1151,6 +1151,7 @@ function MovementForm({
           category: text(f, "category"),
           movementKind: text(f, "kind") as Movement["movementKind"],
           categoryOrigin: "manual",
+          classificationUpdatedAt: new Date().toISOString(),
           manualEdited: !!initial?.importId,
         };
         if (!m.description || m.description.length > 1500)

@@ -50,6 +50,7 @@ export type Movement = {
   /** review is accepted only for reading legacy archives; normalized on load. */
   movementKind?: "income" | "expense" | "transfer" | "review";
   categoryOrigin?: "manual" | "bank" | "history";
+  classificationUpdatedAt?: string;
   bank?: {
     provider: "fideuram";
     account: string;

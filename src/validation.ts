@@ -186,6 +186,9 @@ export function isStore(input: unknown): input is Store {
             ["income", "expense", "transfer", "review"].includes(
               m.movementKind,
             )) &&
+          (m.classificationUpdatedAt === undefined ||
+            (text(m.classificationUpdatedAt, 40) &&
+              Number.isFinite(Date.parse(m.classificationUpdatedAt)))) &&
           (m.categoryOrigin === undefined ||
             ["manual", "bank", "history"].includes(m.categoryOrigin)) &&
           (m.bank === undefined ||
