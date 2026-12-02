@@ -805,3 +805,16 @@ input[type="checkbox"] {
     transition: none !important;
   }
 }
+
+@media (max-width: 650px) {
+  .bb-brand {
+    font-size: 18px;
+  }
+  .bb-header-actions {
+    max-width: 134px;
+  }
+  .bb-header-actions .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+}

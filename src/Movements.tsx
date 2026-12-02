@@ -117,8 +117,9 @@ export default function Movements({
           <div>
             <h2>Entrate e spese, senza confusione</h2>
             <p>
-              I movimenti non cambiano i saldi. Trasferimenti e operazioni da
-              verificare sono esclusi dalle entrate e spese.
+              I saldi dei conti includono anche trasferimenti e operazioni da
+              verificare. Trasferimenti e operazioni da verificare sono esclusi
+              dalle entrate e spese.
             </p>
           </div>
           <button className="primary" onClick={onImport}>
@@ -267,7 +268,7 @@ export default function Movements({
                 disponibile, non zero.
               </p>
             ) : (
-              <div className="movement-metrics">
+              <div className="movement-metrics movement-comparison">
                 {[
                   ["Entrate", nowSummary.income, beforeSummary.income],
                   ["Spese nette", nowSummary.expense, beforeSummary.expense],

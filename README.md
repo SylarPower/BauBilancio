@@ -38,3 +38,13 @@ Guida utente inclusa: [public/GUIDA.html](public/GUIDA.html).
 ## Sviluppo e verifiche (agente/manutentore)
 
 `npm ci`, `npm test`, `npm run build`. Test browser: `BAU_TEST_PRODUCTION=1 BAU_USE_PACKAGED_CHROMIUM=1 npm run test:e2e` (Chromium disponibile richiesto). Suite attiva in `tests/bilancio`; `tests/browser` conserva vecchi flussi non pertinenti alla nuova UI e non viene eseguita. `npm run test:db` richiede Firestore Emulator; non contatta la produzione. `npm run prepare:pages` rigenera `/docs` al nuovo percorso. Non caricare estratti privati o credenziali nel repository.
+
+### Revisione finale layout e rilascio
+
+Verifica aggiuntiva: 97 test unitari, 32 test browser su build di produzione (inclusi rimborsi, numeri grafici, percentuali anello, confronti completi/parziali, spaziature annidate, testi lunghi e cache offline), più uno smoke test separato sul percorso esatto Pages. Nessuna vulnerabilità rilevata da `npm audit --omit=dev`. Layout controllato da 320 a 1440 px, tema chiaro e AMOLED; non equivale a certificazione di tutti i browser/dispositivi né del backend Firebase reale.
+
+Ripetere lo smoke test del pacchetto pubblicabile dopo `npm run prepare:pages` con:
+
+```sh
+BAU_BASE_PATH=/BauBilancio/ BAU_PAGES_SMOKE=1 BAU_TEST_PRODUCTION=1 BAU_USE_PACKAGED_CHROMIUM=1 npm run test:e2e -- tests/bilancio/pages.spec.ts
+```

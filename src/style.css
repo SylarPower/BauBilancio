@@ -241,6 +241,8 @@
   .movement-filters > label:nth-child(2),
   .movement-filters > label:nth-child(3),
   .movement-filters > label:nth-child(4),
+  .movement-filters > label:nth-child(5),
+  .movement-filters > label:nth-child(6),
   .movement-filters > label:nth-child(7) {
     grid-column: span 2;
   }
@@ -528,5 +530,33 @@
   .instrument-overview .insight-heading button {
     width: 100%;
     white-space: normal;
+  }
+}
+
+/* Comparisons have two stacked values per metric, not the summary's three-column row. */
+.movement-comparison {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.movement-comparison > p {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.movement-comparison strong,
+.movement-comparison span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .movement-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .movement-comparison > p {
+    display: grid;
+    padding: 16px;
+  }
+  .movement-comparison > p + p {
+    border-left: 0;
+    border-top: 1px solid var(--border);
   }
 }

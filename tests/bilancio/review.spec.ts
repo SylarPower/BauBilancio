@@ -1,0 +1,159 @@
+import { test, expect } from "@playwright/test";
+import { emptyBilancio, newAccount } from "../../src/bilancio";
+import { mockCloud, signIn } from "./cloud-helpers";
+for (const width of [320, 650, 960, 1440])
+  test(`chart numbers, comparison and nested spacing ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    await page.goto("/");
+    const cloud = await mockCloud(page),
+      s = emptyBilancio();
+    const a = newAccount(
+      "Conto sintetico con nome particolarmente lungo per verificare il ritorno a capo",
+      "",
+      "EUR",
+      "10000",
+      "2025-01-01",
+    );
+    s.assets = [a];
+    s.customCategories = [
+      "Categoria sintetica molto lunga per controllare la disposizione delle etichette",
+    ];
+    s.movements = [
+      ["2025-02-15", "200", "income", "Stipendio"],
+      ["2025-03-15", "300", "income", "Stipendio"],
+      ["2025-02-15", "-50", "expense", "Casa"],
+      ["2025-03-15", "-90", "expense", "Casa"],
+      ["2025-03-16", "20", "expense", "Casa"],
+      ["2025-03-17", "-1000", "transfer", "Trasferimenti"],
+      ["2025-03-18", "-900", "review", "Da categorizzare"],
+    ].map(([date, amount, movementKind, category], i) => ({
+      id: String(i),
+      assetId: a.id,
+      date,
+      amount,
+      movementKind: movementKind as
+        "income" | "expense" | "transfer" | "review",
+      category,
+      currency: "EUR",
+      description: "Descrizione sintetica " + "lunga ".repeat(25),
+    }));
+    cloud.remote = s;
+    await page.getByRole("button", { name: "Accedi o crea account" }).click();
+    await signIn(page);
+    await page.getByLabel("Al", { exact: true }).fill("2025-03-31");
+    const comparison = page.locator(".content-card").filter({
+      has: page.getByRole("heading", {
+        name: "Confronto con il mese precedente",
+      }),
+    });
+    await expect(comparison).toContainText("Mesi di calendario completi");
+    await expect(comparison).toContainText("300,00");
+    await expect(comparison).toContainText("200,00");
+    await expect(comparison).toContainText("70,00");
+    await expect(comparison).toContainText("50,00");
+    await page
+      .locator("summary")
+      .filter({ hasText: "Valori mensili accessibili" })
+      .click();
+    const table = page.locator(".movement-table-scroll");
+    await expect(table).toContainText("70,00");
+    await expect(table).toContainText("230,00");
+    expect(
+      await page.locator(".month-bar").evaluateAll((nodes) =>
+        nodes.every((el) => {
+          const width = parseFloat((el as HTMLElement).style.width);
+          return width >= 0 && width <= 100;
+        }),
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Anello", exact: true }).click();
+    const sum = await page
+      .locator(".movement-ring circle[pathLength]")
+      .evaluateAll((nodes) =>
+        nodes.reduce(
+          (n, el) =>
+            n + Number(el.getAttribute("stroke-dasharray")!.split(" ")[0]),
+          0,
+        ),
+      );
+    expect(sum).toBeCloseTo(100);
+    expect(
+      await comparison
+        .locator(".movement-comparison>p")
+        .evaluateAll((nodes) =>
+          nodes.every((el) => el.scrollWidth <= el.clientWidth + 1),
+        ),
+    ).toBe(true);
+    await page.getByLabel("Al", { exact: true }).fill("2025-03-15");
+    await expect(comparison).toContainText("Mese parziale");
+    await expect(comparison).toContainText("2025-02-15");
+    for (const name of ["Movimenti", "Conti e categorie", "Bilancio"]) {
+      await page
+        .getByRole("navigation")
+        .getByRole("button", { name, exact: true })
+        .click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    const aligned = await page.locator(".bb-header-inner").evaluate((el) => {
+      const a = el.querySelector(".bb-brand")!.getBoundingClientRect(),
+        b = el.querySelector(".bb-header-actions")!.getBoundingClientRect();
+      return a.top < b.bottom && a.bottom > b.top;
+    });
+    expect(aligned).toBe(true);
+    expect(
+      await page
+        .getByLabel("Dal", { exact: true })
+        .evaluate((el) => el.getBoundingClientRect().width),
+    ).toBeGreaterThan(140);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    if (width === 320 || width === 1440)
+      await page.screenshot({
+        path: `test-results/review-${width}.png`,
+        fullPage: true,
+      });
+  });
+test("offline PWA retains only shell and synthetic demo; no financial/token cache", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise<void>((resolve) =>
+        navigator.serviceWorker.addEventListener(
+          "controllerchange",
+          () => resolve(),
+          { once: true },
+        ),
+      );
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Prova con dati di esempio" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Il tuo bilancio, in chiaro." }),
+  ).toBeVisible();
+  const urls = await page.evaluate(async () =>
+    (
+      await Promise.all(
+        (await caches.keys()).map(async (k) =>
+          (await (await caches.open(k)).keys()).map((r) => r.url),
+        ),
+      )
+    ).flat(),
+  );
+  expect(urls.length).toBeGreaterThan(0);
+  expect(
+    urls.every((url) => new URL(url).origin === new URL(page.url()).origin),
+  ).toBe(true);
+  expect(
+    urls.some((url) => url.includes("googleapis") || url.includes("vaults")),
+  ).toBe(false);
+});
