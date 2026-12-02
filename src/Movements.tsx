@@ -1,5 +1,6 @@
 import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
+import OverviewChart from "./OverviewChart";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
 import { useEffect, useState } from "react";
@@ -38,6 +39,7 @@ export default function Movements({
     [to, setTo] = useState(""),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
+  const [sort, setSort] = useState("date-desc");
   const [minAmount, setMinAmount] = useState(""),
     [maxAmount, setMaxAmount] = useState("");
   const [selected, setSelected] = useState<string[]>([]),
@@ -95,7 +97,27 @@ export default function Movements({
           m.description + " " + categoryOf(m) + " " + m.amount,
         ).includes(normalizeText(search)),
     )
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => {
+      const names = (id: string) =>
+        store.assets.find((a) => a.id === id)?.name || "";
+      const result =
+        sort === "date-asc"
+          ? a.date.localeCompare(b.date)
+          : sort === "amount-asc"
+            ? new Decimal(a.amount).cmp(b.amount)
+            : sort === "amount-desc"
+              ? new Decimal(b.amount).cmp(a.amount)
+              : sort === "description"
+                ? a.description.localeCompare(b.description, "it")
+                : sort === "description-desc"
+                  ? b.description.localeCompare(a.description, "it")
+                  : sort === "category"
+                    ? categoryOf(a).localeCompare(categoryOf(b), "it")
+                    : sort === "account"
+                      ? names(a.assetId).localeCompare(names(b.assetId), "it")
+                      : b.date.localeCompare(a.date);
+      return result || a.id.localeCompare(b.id);
+    });
   const catalog = providedCatalog || movementCatalog(store.movements);
   const summary = movementSummary(filtered),
     format = (n: { toString: () => string }) =>
@@ -340,6 +362,11 @@ export default function Movements({
       </section>
       {view === "insights" && (
         <>
+          <OverviewChart
+            movements={filtered}
+            hidden={hidden}
+            currency={currency}
+          />
           <section className="card content-card movement-summary">
             <h2>Nel periodo e nei filtri selezionati</h2>
             <div className="movement-metrics">
@@ -424,10 +451,32 @@ export default function Movements({
       )}
       {view === "register" && (
         <section className="card content-card movement-register">
-          <h2>{filtered.length} movimenti</h2>
+          <div className="register-heading">
+            <h2>{filtered.length} movimenti</h2>
+            <label>
+              Ordina per
+              <select
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="date-desc">Data · più recenti</option>
+                <option value="date-asc">Data · più vecchi</option>
+                <option value="amount-asc">Importo · crescente</option>
+                <option value="amount-desc">Importo · decrescente</option>
+                <option value="description">Descrizione · A–Z</option>
+                <option value="description-desc">Descrizione · Z–A</option>
+                <option value="category">Categoria · A–Z</option>
+                <option value="account">Conto · A–Z</option>
+              </select>
+            </label>
+          </div>
           <p>
-            Correggi categoria e tipo direttamente qui. Le tue correzioni
-            restano prioritarie nelle importazioni successive.
+            Correggi tipo e categoria, poi usa Salva modifiche per inviare tutte
+            le classificazioni insieme. Le tue correzioni restano prioritarie
+            nelle importazioni successive.
           </p>
           <div className="review-banner">
             <div>
@@ -573,9 +622,11 @@ export default function Movements({
                       {bulkKind
                         ? movementKinds[bulkKind as MovementKind]
                         : "invariato"}
-                      . Categoria: {bulkCategory || "invariata"}. Importi, date
-                      e conti restano invariati. I tipi dei trasferimenti
-                      collegati non vengono cambiati; le categorie sì.
+                      . Categoria: {bulkCategory || "invariata"}. Dopo la
+                      conferma usa Salva modifiche per inviare la bozza online.
+                      Importi, date e conti restano invariati. I tipi dei
+                      trasferimenti collegati non vengono cambiati; le categorie
+                      sì.
                     </p>
                     <ul>
                       {filtered

@@ -60,3 +60,7 @@ Registro con contatore Da verificare per valuta, scorciatoia che rimuove gli alt
 ### Categorie e segni
 
 Categorie standard separate Affitto, Mutuo, Casa e manutenzione, Affitti percepiti. Guida contestuale e accorpamento storico con anteprima e conferma: movimenti e regole aggiornati senza cambiare dati originali banca, date, tipi o importi. Le categorie bancarie non sono unificate silenziosamente; le categorie standard restano selezionabili anche vuote. Spesa positiva = rimborso, entrata negativa = storno: spiegazioni nel modulo, etichette nel registro e conferma per cambio rapido del tipo, senza inversioni di segno.
+
+### Ordinamento, bozze e grafico generale
+
+Ordinamento globale prima della paginazione (data, importo Decimal, descrizione, categoria, conto). Tipo/categoria, anche da modifica massiva, finiscono in una bozza in memoria condivisa tra pagine: un unico Salva modifiche flottante esegue la scrittura revisionata; annullamento esplicito, avviso di uscita, bozza mantenuta su errore, conferma prima di scartarla con rilettura. Altre scritture richiedono prima salvataggio o annullamento della bozza. I moduli di inserimento/modifica completa mantengono il proprio Salva esplicito. Grafico generale in evidenza mensile di default (anche annuale/giornaliero), con flussi netti e rispetto di valuta, filtri, privacy, rimborsi e dati assenti. Le azioni dei moduli hanno spaziature verificate a 320/390/1440 px.

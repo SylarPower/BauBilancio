@@ -49,7 +49,7 @@ export default function App({
 }: {
   authReturn?: "signin" | "expired" | null;
 }) {
-  const [store, setStore] = useState<Store>(emptyBilancio),
+  const [savedStore, setStore] = useState<Store>(emptyBilancio),
     [mode, setMode] = useState<"welcome" | "auth" | "personal">(
       authReturn ? "auth" : "welcome",
     ),
@@ -65,6 +65,24 @@ export default function App({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [confirmation, setConfirmation] = useState("");
+  const [draft, setDraft] = useState<Store>();
+  const store = draft || savedStore;
+  const pendingCount = draft
+    ? draft.movements.filter(
+        (m) =>
+          JSON.stringify(m) !==
+          JSON.stringify(savedStore.movements.find((x) => x.id === m.id)),
+      ).length
+    : 0;
+  useEffect(() => {
+    if (!draft) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [draft]);
   const mounted = useRef(true),
     generation = useRef(0),
     busy = useRef(false);
@@ -96,7 +114,11 @@ export default function App({
     setAccount(undefined);
     setConfirmation("");
   }
-  async function save(next: Store) {
+  async function save(next: Store, explicitDraft = false) {
+    if (draft && !explicitDraft)
+      throw Error(
+        "Hai classificazioni in bozza: chiudi questa finestra e usa Salva modifiche oppure Annulla bozza prima di altre operazioni.",
+      );
     if (busy.current) throw Error("Attendi il salvataggio in corso.");
     if (!isStore(next))
       throw Error("Dati non validi. Nessuna modifica salvata.");
@@ -109,6 +131,7 @@ export default function App({
       await cloudSave(next);
       if (mounted.current && ticket === generation.current) {
         setStore(next);
+        setDraft(undefined);
         setStatus("saved");
       }
     } catch (e) {
@@ -122,10 +145,24 @@ export default function App({
     }
   }
   function update(next: Store) {
-    return save(next);
+    if (locked || busy.current)
+      throw Error("Attendi o rileggi i dati online prima di modificare.");
+    setNotice(
+      "Classificazioni in bozza: usa Salva modifiche per inviarle online.",
+    );
+    setDraft(
+      JSON.stringify(next) === JSON.stringify(savedStore) ? undefined : next,
+    );
   }
   async function reload() {
     if (busy.current) return;
+    if (
+      draft &&
+      !window.confirm(
+        "Rileggere i dati online e scartare le classificazioni non salvate?",
+      )
+    )
+      return;
     setStatus("saving");
     setError("");
     busy.current = true;
@@ -134,6 +171,7 @@ export default function App({
       if (!loaded) throw Error("Archivio non trovato. Esci e accedi di nuovo.");
       cloudUseLoaded();
       setStore(loaded);
+      setDraft(undefined);
       setStatus("saved");
       setNotice("Dati riletti dal server.");
     } catch (e) {
@@ -149,6 +187,12 @@ export default function App({
     setNotice("Modifica salvata online.");
   }
   function logout() {
+    if (
+      draft &&
+      !window.confirm("Uscire e scartare le classificazioni non salvate?")
+    )
+      return;
+    setDraft(undefined);
     generation.current++;
     cloudLogout();
     setStore(emptyBilancio());
@@ -158,6 +202,10 @@ export default function App({
     close();
   }
   async function reset() {
+    if (draft) {
+      setError("Salva o annulla prima la bozza.");
+      return;
+    }
     if (confirmation !== "ELIMINA" || busy.current) return;
     busy.current = true;
     setStatus("saving");
@@ -191,6 +239,10 @@ export default function App({
     }
   }
   function openMovement() {
+    if (draft) {
+      setNotice("Salva o annulla la bozza prima di modificare altri dati.");
+      return;
+    }
     setEditing(undefined);
     setModal("movement");
   }
@@ -222,7 +274,9 @@ export default function App({
                 <span className="bb-save-state" role="status">
                   {personal
                     ? status === "saved"
-                      ? "Salvato online"
+                      ? draft
+                        ? "Modifiche da salvare"
+                        : "Salvato online"
                       : status === "saving"
                         ? "Salvataggio…"
                         : "Non salvato"
@@ -418,8 +472,20 @@ export default function App({
                       store={store}
                       hidden={hidden}
                       onSave={update}
-                      onImport={() => setModal("import")}
+                      onImport={() =>
+                        draft
+                          ? setNotice(
+                              "Salva o annulla la bozza prima di importare.",
+                            )
+                          : setModal("import")
+                      }
                       onEdit={(m) => {
+                        if (draft) {
+                          setNotice(
+                            "Salva o annulla la bozza prima di aprire il movimento.",
+                          );
+                          return;
+                        }
                         setEditing(m);
                         setModal("movement");
                       }}
@@ -551,6 +617,44 @@ export default function App({
                   )}
                 </fieldset>
               </>
+            )}
+            {draft && (
+              <aside
+                className="draft-save-bar"
+                aria-label="Classificazioni da salvare"
+              >
+                <div>
+                  <strong>{pendingCount} movimenti modificati</strong>
+                  <small>Bozza in memoria · non ancora online</small>
+                </div>
+                <button
+                  className="secondary"
+                  disabled={status === "saving"}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Scartare tutte le classificazioni in bozza?",
+                      )
+                    ) {
+                      setDraft(undefined);
+                      setNotice("Bozza annullata.");
+                    }
+                  }}
+                >
+                  Annulla bozza
+                </button>
+                <button
+                  className="primary"
+                  disabled={status !== "saved"}
+                  onClick={() =>
+                    void save(draft, true)
+                      .then(() => setNotice("Classificazioni salvate online."))
+                      .catch(() => {})
+                  }
+                >
+                  {status === "saving" ? "Salvataggio…" : "Salva modifiche"}
+                </button>
+              </aside>
             )}
             <footer className="bb-footer">
               <span>bauBilancio · meno rumore, più chiarezza.</span>
@@ -820,7 +924,7 @@ function Editor({
         }
       }}
     >
-      <fieldset disabled={busy} className="online-workspace">
+      <fieldset disabled={busy} className="online-workspace editor-fields">
         {children}
         {error && (
           <p className="error" role="alert">

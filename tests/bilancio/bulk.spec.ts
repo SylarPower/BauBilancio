@@ -75,6 +75,9 @@ test("review shortcut clears narrowing filters; bulk preview changes only select
   await page
     .getByRole("button", { name: "Conferma modifiche selezionate" })
     .click();
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
   await expect(page.locator(".movement-row")).toHaveCount(1);
   expect(
     cloud.document?.movements.filter((m) => m.movementKind === "expense"),
@@ -101,6 +104,9 @@ test("failed bulk write does not report success or alter loaded data", async ({
   cloud.fail = true;
   await page
     .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .click();
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();
   await expect(page.getByRole("alert").last()).toContainText("Conflitto");
   expect(
@@ -145,6 +151,9 @@ test("linked transfers retain type in bulk, compact mobile controls do not overf
   ).toBe(true);
   await page
     .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .click();
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();
   await expect(page.getByLabel("Tipo per selezionati")).toHaveCount(0);
   expect(

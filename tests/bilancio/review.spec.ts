@@ -61,11 +61,12 @@ for (const width of [320, 650, 960, 1440])
     const table = page.locator(".movement-table-scroll");
     await expect(table).toContainText("70,00");
     await expect(table).toContainText("230,00");
+    await expect(page.locator(".overview-svg polyline")).toHaveCount(2);
     expect(
-      await page.locator(".month-bar").evaluateAll((nodes) =>
+      await page.locator(".overview-svg polyline").evaluateAll((nodes) =>
         nodes.every((el) => {
-          const width = parseFloat((el as HTMLElement).style.width);
-          return width >= 0 && width <= 100;
+          const points = el.getAttribute("points") || "";
+          return points.length > 0 && !/NaN|Infinity/.test(points);
         }),
       ),
     ).toBe(true);
