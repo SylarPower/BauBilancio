@@ -155,48 +155,191 @@ for (const width of [320, 1440])
   });
 
 for (const width of [320, 1440])
-  test(`category drilldown keeps context and restores the overview ${width}`, async ({
+  for (const theme of ["light", "amoled"])
+    test(`category drilldown filters everything and restores the overview ${width} ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 950 });
+      const cloud = await start(page);
+      await page.evaluate((t) => {
+        localStorage.setItem("bau-theme", t);
+        document.documentElement.dataset.theme = t;
+      }, theme);
+      const s = structuredClone(cloud.document!);
+      s.movements.push({
+        id: "extra",
+        assetId: s.assets[0].id,
+        date: "2026-02-15",
+        amount: "-30",
+        currency: "EUR",
+        description: "Test categoria",
+        category: "Tempo libero",
+        movementKind: "expense",
+      });
+      s.movements.push({
+        id: "extra-prior",
+        assetId: s.assets[0].id,
+        date: "2026-01-15",
+        amount: "-20",
+        currency: "EUR",
+        description: "Test confronto",
+        category: "Tempo libero",
+        movementKind: "expense",
+      });
+      cloud.remote = s;
+      await page.reload();
+      const categories = page.locator(".category-chart-list");
+      await expect(categories.locator("button")).toHaveCount(2);
+      await expect(page.locator(".movement-summary")).toContainText("-40,00");
+      const chart = page.locator(".overview-chart");
+      await chart.locator("details > summary").click();
+      await expect(chart.locator("tbody")).toContainText("-40,00");
+      await categories.getByRole("button", { name: /Alimentari/ }).click();
+      await expect(categories.locator("button")).toHaveCount(1);
+      await expect(
+        categories.getByRole("button", { name: /Alimentari/ }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(chart.locator("tbody")).toContainText("-10,00");
+      await expect(
+        page.locator(".movement-summary").getByLabel("Variazione uscite"),
+      ).toHaveText("+100%");
+      await expect(
+        page.locator(".movement-insights .movement-ring"),
+      ).toContainText("-10,00");
+      await expect(page.locator(".movement-summary")).not.toContainText(
+        "-40,00",
+      );
+      const reset = page.getByRole("button", {
+        name: "Tutte le categorie",
+        exact: true,
+      });
+      const inViewport = await reset.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.left >= 0 &&
+          r.right <= innerWidth &&
+          r.top >= 0 &&
+          r.bottom <= innerHeight
+        );
+      });
+      expect(inViewport).toBe(true);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(reset).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: `test-results/filtered-${width}-${theme}.png`,
+        fullPage: true,
+      });
+      await expect(page.locator(".balance-controls")).not.toHaveAttribute(
+        "open",
+        "",
+      );
+      await page
+        .getByRole("button", { name: "Tutte le categorie", exact: true })
+        .click();
+      await expect(chart.locator("tbody")).toContainText("-40,00");
+      await expect(page.locator(".active-category")).toHaveCount(0);
+      await categories.getByRole("button", { name: /Tempo libero/ }).click();
+      await expect(chart.locator("tbody")).toContainText("-30,00");
+      await expect(
+        page.locator(".movement-summary").getByLabel("Variazione uscite"),
+      ).toHaveText("+50%");
+      await categories.getByRole("button", { name: /Tempo libero/ }).click();
+      await expect(chart.locator("tbody")).toContainText("-40,00");
+      expect(cloud.writes).toBe(0);
+    });
+
+for (const width of [320, 1440])
+  test(`category reset stacks with unsaved changes and handles empty long categories ${width}`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 950 });
+    await page.setViewportSize({ width, height: 900 });
     const cloud = await start(page);
-    const s = structuredClone(cloud.document!);
-    s.movements.push({
-      id: "extra",
-      assetId: s.assets[0].id,
-      date: "2026-02-15",
-      amount: "-30",
+    const seeded = structuredClone(cloud.document!);
+    seeded.movements.push({
+      id: "long-income",
+      assetId: seeded.assets[0].id,
+      date: "2026-01-20",
+      amount: "7",
       currency: "EUR",
-      description: "Test categoria",
-      category: "Tempo libero",
-      movementKind: "expense",
+      description: "Rendita sintetica",
+      category: "Interessi, dividendi e affitti ricevuti",
+      movementKind: "income",
     });
-    cloud.remote = s;
+    cloud.remote = seeded;
     await page.reload();
-    const categories = page.locator(".category-chart-list");
-    await expect(categories.locator("button")).toHaveCount(2);
-    await expect(page.locator(".movement-summary")).toContainText("-40,00");
-    const chart = page.locator(".overview-chart");
-    await chart.locator("details > summary").click();
-    await expect(chart.locator("tbody")).toContainText("-40,00");
-    await categories.getByRole("button", { name: /Alimentari/ }).click();
-    await expect(categories.locator("button")).toHaveCount(2);
-    await expect(
-      categories.getByRole("button", { name: /Alimentari/ }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(chart.locator("tbody")).toContainText("-10,00");
-    await expect(page.locator(".balance-controls")).not.toHaveAttribute(
-      "open",
-      "",
-    );
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Movimenti", exact: true })
+      .click();
+    await page
+      .locator(".movement-row")
+      .first()
+      .getByLabel("Categoria del movimento")
+      .selectOption("Shopping");
+    await expect(page.locator(".draft-save-bar")).toBeVisible();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Bilancio", exact: true })
+      .click();
+    await page
+      .locator(".category-chart-list")
+      .getByRole("button", { name: /Alimentari/ })
+      .click();
+    const dock = page.locator(".workspace-floating-actions");
+    await expect(dock.locator(".category-reset-bar")).toBeVisible();
+    await expect(dock.locator(".draft-save-bar")).toBeVisible();
+    const stacked = await dock.evaluate((el) => {
+      const reset = el
+          .querySelector(".category-reset-bar")!
+          .getBoundingClientRect(),
+        draft = el.querySelector(".draft-save-bar")!.getBoundingClientRect();
+      return (
+        reset.top >= 0 &&
+        draft.top >= 0 &&
+        (reset.bottom <= draft.top || draft.bottom <= reset.top) &&
+        reset.right <= innerWidth &&
+        draft.right <= innerWidth &&
+        reset.left >= 0 &&
+        draft.left >= 0 &&
+        reset.bottom <= innerHeight &&
+        draft.bottom <= innerHeight
+      );
+    });
+    expect(stacked).toBe(true);
+    await page.screenshot({
+      path: `test-results/floating-stack-${width}.png`,
+      fullPage: false,
+    });
     await page
       .getByRole("button", { name: "Tutte le categorie", exact: true })
       .click();
-    await expect(chart.locator("tbody")).toContainText("-40,00");
-    await expect(page.locator(".active-category")).toHaveCount(0);
-    await categories.getByRole("button", { name: /Tempo libero/ }).click();
-    await expect(chart.locator("tbody")).toContainText("-30,00");
-    await categories.getByRole("button", { name: /Tempo libero/ }).click();
-    await expect(chart.locator("tbody")).toContainText("-40,00");
+    await expect(page.locator(".movement-summary h2")).toBeFocused();
+    await page.locator(".balance-controls > summary").click();
+    await page.locator(".movement-filter-panel > summary").click();
+    await page
+      .locator(".movement-filter-panel")
+      .getByRole("combobox", { name: "Categoria", exact: true })
+      .selectOption("Interessi, dividendi e affitti ricevuti");
+    await expect(
+      page.getByRole("button", { name: "Tutte le categorie", exact: true }),
+    ).toBeInViewport();
+    const fits = await page
+      .locator(".category-reset-bar")
+      .evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.getBoundingClientRect().right <= innerWidth,
+      );
+    expect(fits).toBe(true);
+    await page
+      .getByRole("button", { name: "Tutte le categorie", exact: true })
+      .click();
+    await expect(page.locator(".category-reset-bar")).toHaveCount(0);
+    await expect(page.locator(".draft-save-bar")).toBeVisible();
     expect(cloud.writes).toBe(0);
   });

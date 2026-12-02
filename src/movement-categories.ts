@@ -296,6 +296,11 @@ export function standardClassification(
     category = "Salute";
   } else if (has(/\b(subito)\b/) && new Decimal(amount).gt(0))
     category = "Altre entrate";
+  if (
+    ["corsi e sport", "associazioni"].includes(bank) &&
+    has(/\b(abbonamento|abbonamenti|subscription|rinnovo abbonamento)\b/)
+  )
+    category = "Bollette e abbonamenti";
   // Disinvestment proceeds are not automatically rental/investment income.
   if (bank === "disinvestimenti bdr e salvadanaio")
     category = "Da categorizzare";

@@ -100,6 +100,21 @@ export default function App({
       active = false;
     };
   }, [authReturn]);
+  useEffect(() => {
+    const dock = document.getElementById("workspace-floating-actions");
+    if (!dock) return;
+    const measure = () =>
+      dock
+        .closest<HTMLElement>(".bb-main")
+        ?.style.setProperty(
+          "--floating-height",
+          `${dock.getBoundingClientRect().height}px`,
+        );
+    const observer = new ResizeObserver(measure);
+    observer.observe(dock);
+    measure();
+    return () => observer.disconnect();
+  }, [mode]);
   const [draft, setDraft] = useState<Store>();
   const store = draft || savedStore;
   const pendingCount = draft
@@ -689,44 +704,51 @@ export default function App({
                 </fieldset>
               </>
             )}
-            {draft && (
-              <aside
-                className="draft-save-bar"
-                aria-label="Classificazioni da salvare"
-              >
-                <div>
-                  <strong>{pendingCount} movimenti modificati</strong>
-                  <small>Bozza in memoria · non ancora online</small>
-                </div>
-                <button
-                  className="secondary"
-                  disabled={status === "saving"}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Scartare tutte le classificazioni in bozza?",
-                      )
-                    ) {
-                      setDraft(undefined);
-                      setNotice("Bozza annullata.");
+            <div
+              className="workspace-floating-actions"
+              id="workspace-floating-actions"
+            >
+              {draft && (
+                <aside
+                  className="draft-save-bar"
+                  aria-label="Classificazioni da salvare"
+                >
+                  <div>
+                    <strong>{pendingCount} movimenti modificati</strong>
+                    <small>Bozza in memoria · non ancora online</small>
+                  </div>
+                  <button
+                    className="secondary"
+                    disabled={status === "saving"}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          "Scartare tutte le classificazioni in bozza?",
+                        )
+                      ) {
+                        setDraft(undefined);
+                        setNotice("Bozza annullata.");
+                      }
+                    }}
+                  >
+                    Annulla bozza
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={status !== "saved"}
+                    onClick={() =>
+                      void save(draft, true)
+                        .then(() =>
+                          setNotice("Classificazioni salvate online."),
+                        )
+                        .catch(() => {})
                     }
-                  }}
-                >
-                  Annulla bozza
-                </button>
-                <button
-                  className="primary"
-                  disabled={status !== "saved"}
-                  onClick={() =>
-                    void save(draft, true)
-                      .then(() => setNotice("Classificazioni salvate online."))
-                      .catch(() => {})
-                  }
-                >
-                  {status === "saving" ? "Salvataggio…" : "Salva modifiche"}
-                </button>
-              </aside>
-            )}
+                  >
+                    {status === "saving" ? "Salvataggio…" : "Salva modifiche"}
+                  </button>
+                </aside>
+              )}
+            </div>
             <footer className="bb-footer">
               <span>bauBilancio · meno rumore, più chiarezza.</span>
               <a

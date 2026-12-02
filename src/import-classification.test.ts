@@ -37,8 +37,8 @@ it.each([
   ["Pagamento affitti", "Affitto o mutuo"],
   ["Regali ricevuti", "Altre entrate"],
   ["Prelievi", "Altre uscite"],
-  ["Corsi e sport", "Shopping"],
-  ["Associazioni", "Shopping"],
+  ["Corsi e sport", "Tempo libero"],
+  ["Associazioni", "Tempo libero"],
 ])("maps %s into %s without adding catalogue entries", (from, to) => {
   expect(bankCategory(from, "-7")).toBe(to);
 });
@@ -191,4 +191,17 @@ it("learns refund direction only for the same signed direction", () => {
       [{ ...refund, movementKind: "income" }],
     ).movementKind,
   ).toBe("expense");
+});
+
+it("uses subscriptions only with explicit subscription evidence, and maps hi-tech to shopping", () => {
+  for (const label of ["Corsi e sport", "Associazioni"]) {
+    expect(
+      standardClassification("Ingresso attività esempio", label, "-7").category,
+    ).toBe("Tempo libero");
+    expect(
+      standardClassification("Abbonamento palestra esempio", label, "-7")
+        .category,
+    ).toBe("Bollette e abbonamenti");
+  }
+  expect(bankCategory("Hi-tech e informatica", "-7")).toBe("Shopping");
 });
