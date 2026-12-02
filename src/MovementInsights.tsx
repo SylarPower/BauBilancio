@@ -8,8 +8,10 @@ export default function MovementInsights({
   hidden,
   currency,
   onCategory,
+  selectedCategory = "",
 }: {
   movements: Movement[];
+  selectedCategory?: string;
   hidden: boolean;
   currency: string;
   onCategory: (c: string) => void;
@@ -51,7 +53,7 @@ export default function MovementInsights({
         <div className="category-insight-body">
           <section>
             <div className="insight-heading">
-              <h3>Ripartizione per categoria</h3>
+              <h3>Tutte le categorie del periodo</h3>
               <div
                 className="insight-switch"
                 role="group"
@@ -143,7 +145,10 @@ export default function MovementInsights({
             <ul className="category-chart-list">
               {s.categories.map(([c, n], i) => (
                 <li key={c}>
-                  <button onClick={() => onCategory(c)}>
+                  <button
+                    aria-pressed={selectedCategory === c}
+                    onClick={() => onCategory(c)}
+                  >
                     <span>
                       <i style={{ background: palette[i % palette.length] }} />
                       {c}

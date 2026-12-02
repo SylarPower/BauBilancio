@@ -95,21 +95,21 @@ export default function Movements({
     !amountError &&
     (!lower || new Decimal(m.amount).gte(lower)) &&
     (!upper || new Decimal(m.amount).lte(upper));
-  const filtered = store.movements
-    .filter(
-      (m) =>
-        (!account || m.assetId === account) &&
-        (!kind || directionOf(m) === kind) &&
-        (!category || categoryOf(m) === category) &&
-        m.currency === currency &&
-        inRange(m) &&
-        (!(from && to) || from <= to) &&
-        (!from || m.date >= from) &&
-        (!to || m.date <= to) &&
-        normalizeText(
-          m.description + " " + categoryOf(m) + " " + m.amount,
-        ).includes(normalizeText(search)),
-    )
+  const periodMovements = store.movements.filter(
+    (m) =>
+      (!account || m.assetId === account) &&
+      (!kind || directionOf(m) === kind) &&
+      m.currency === currency &&
+      inRange(m) &&
+      (!(from && to) || from <= to) &&
+      (!from || m.date >= from) &&
+      (!to || m.date <= to) &&
+      normalizeText(
+        m.description + " " + categoryOf(m) + " " + m.amount,
+      ).includes(normalizeText(search)),
+  );
+  const filtered = periodMovements
+    .filter((m) => !category || categoryOf(m) === category)
     .sort((a, b) => {
       const names = (id: string) =>
         store.assets.find((a) => a.id === id)?.name || "";
@@ -494,6 +494,22 @@ export default function Movements({
       {view === "insights" && (
         <>
           <section className="card content-card movement-summary">
+            {category && (
+              <div className="active-category" role="status">
+                <span>
+                  Categoria: <strong>{category}</strong>
+                </span>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    setCategory("");
+                    setPage(0);
+                  }}
+                >
+                  Tutte le categorie
+                </button>
+              </div>
+            )}
             <div className="summary-heading">
               <h2>Il periodo in breve</h2>
               <span>
@@ -581,21 +597,13 @@ export default function Movements({
           />
 
           <MovementInsights
-            movements={filtered}
+            movements={periodMovements}
+            selectedCategory={category}
             hidden={hidden}
             currency={currency}
             onCategory={(c) => {
-              setCategory(c);
+              setCategory((current) => (current === c ? "" : c));
               setPage(0);
-              document
-                .querySelector<HTMLDetailsElement>(".balance-controls")
-                ?.setAttribute("open", "");
-              document
-                .querySelector<HTMLDetailsElement>(".movement-filter-panel")
-                ?.setAttribute("open", "");
-              document
-                .querySelector(".balance-controls")
-                ?.scrollIntoView({ block: "nearest" });
             }}
           />
         </>

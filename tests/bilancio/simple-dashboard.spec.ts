@@ -153,3 +153,50 @@ for (const width of [320, 1440])
     await expect(summary).not.toContainText("100%");
     await expect(summary.getByLabel("Variazione entrate")).toHaveText("•••%");
   });
+
+for (const width of [320, 1440])
+  test(`category drilldown keeps context and restores the overview ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    const s = structuredClone(cloud.document!);
+    s.movements.push({
+      id: "extra",
+      assetId: s.assets[0].id,
+      date: "2026-02-15",
+      amount: "-30",
+      currency: "EUR",
+      description: "Test categoria",
+      category: "Tempo libero",
+      movementKind: "expense",
+    });
+    cloud.remote = s;
+    await page.reload();
+    const categories = page.locator(".category-chart-list");
+    await expect(categories.locator("button")).toHaveCount(2);
+    await expect(page.locator(".movement-summary")).toContainText("-40,00");
+    const chart = page.locator(".overview-chart");
+    await chart.locator("details > summary").click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    await categories.getByRole("button", { name: /Alimentari/ }).click();
+    await expect(categories.locator("button")).toHaveCount(2);
+    await expect(
+      categories.getByRole("button", { name: /Alimentari/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(chart.locator("tbody")).toContainText("-10,00");
+    await expect(page.locator(".balance-controls")).not.toHaveAttribute(
+      "open",
+      "",
+    );
+    await page
+      .getByRole("button", { name: "Tutte le categorie", exact: true })
+      .click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    await expect(page.locator(".active-category")).toHaveCount(0);
+    await categories.getByRole("button", { name: /Tempo libero/ }).click();
+    await expect(chart.locator("tbody")).toContainText("-30,00");
+    await categories.getByRole("button", { name: /Tempo libero/ }).click();
+    await expect(chart.locator("tbody")).toContainText("-40,00");
+    expect(cloud.writes).toBe(0);
+  });
