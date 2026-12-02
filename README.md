@@ -124,3 +124,6 @@ Il filtro di categoria ora si applica a tutti i dati del Bilancio, compresi ripa
 Verifiche specifiche: filtro dati/ripartizione/confronto e reset su mobile/desktop light/AMOLED, geometria e permanenza in viewport del floating, coesistenza con bozza non salvata, categoria lunga priva di dati, nessuna scrittura online nel filtro. Screenshot sintetici esaminati; servizio dati simulato, nessuna verifica backend reale.
 
 Verifica finale PR16 aggiornata: 150 test unitari e 69 test browser passati in esecuzione completa, più smoke Pages separato. Build e audit produzione passati. Dati e servizio backend simulati nei browser; nessuna verifica reale delle credenziali o del backend.
+
+### Aggiornamento grafici Bilancio
+La selezione filtra riepilogo, confronto e andamento, ma non la distribuzione in “Dove vanno i tuoi soldi”: tutte le categorie, percentuali e totale restano visibili; la fetta selezionata è più spessa e le altre attenuate. Nessun cerchietto +/- accanto a Entrate/Uscite. Il Quadro generale usa assi con intervalli arrotondati, griglia leggera, linea zero e date italiane. Le serie lunghe sono scorribili orizzontalmente senza comprimere le etichette; tabella accessibile e privacy restano disponibili.

@@ -143,7 +143,7 @@ for (const width of [320, 1440])
           );
         }),
       );
-    expect(signs).toEqual([true, true]);
+    expect(signs).toEqual([]);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: `test-results/data-first-${width}.png`,
@@ -195,7 +195,7 @@ for (const width of [320, 1440])
       await chart.locator("details > summary").click();
       await expect(chart.locator("tbody")).toContainText("-40,00");
       await categories.getByRole("button", { name: /Alimentari/ }).click();
-      await expect(categories.locator("button")).toHaveCount(1);
+      await expect(categories.locator("button")).toHaveCount(2);
       await expect(
         categories.getByRole("button", { name: /Alimentari/ }),
       ).toHaveAttribute("aria-pressed", "true");
@@ -205,7 +205,13 @@ for (const width of [320, 1440])
       ).toHaveText("+100%");
       await expect(
         page.locator(".movement-insights .movement-ring"),
-      ).toContainText("-10,00");
+      ).toContainText("-40,00");
+      await expect(
+        page.locator('.category-slice[data-selected="true"]'),
+      ).toHaveCount(1);
+      await expect(
+        page.locator('.category-slice[data-selected="false"]'),
+      ).toHaveAttribute("opacity", "0.3");
       await expect(page.locator(".movement-summary")).not.toContainText(
         "-40,00",
       );
