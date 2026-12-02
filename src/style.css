@@ -913,3 +913,35 @@
 .bb-main:has(.draft-save-bar) {
   padding-bottom: 180px;
 }
+.period-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.period-panel > p {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.period-panel .period-grid + .period-grid {
+  margin-top: 16px;
+}
+.insights-tools .section-heading {
+  display: none;
+}
+.insights-tools > details {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+@media (max-width: 480px) {
+  .period-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .overview-svg text {
+    font-size: 24px;
+  }
+}

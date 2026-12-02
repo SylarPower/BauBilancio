@@ -43,13 +43,22 @@ for (const width of [320, 650, 960, 1440])
     await page.getByRole("button", { name: "Accedi o crea account" }).click();
     await signIn(page);
     await page.locator(".movement-filter-panel > summary").click();
-    await page.getByLabel("Al", { exact: true }).fill("2025-03-31");
+    await page
+      .getByRole("combobox", { name: "Periodo", exact: true })
+      .selectOption("custom");
+    await page.getByLabel("Inizio periodo", { exact: true }).fill("2025-03-01");
+    await page.getByLabel("Fine periodo", { exact: true }).fill("2025-03-31");
+    await page
+      .getByRole("combobox", { name: "Confronta con", exact: true })
+      .selectOption("custom");
+    await page.getByLabel("Inizio confronto").fill("2025-02-01");
+    await page.getByLabel("Fine confronto").fill("2025-02-28");
     const comparison = page.locator(".content-card").filter({
       has: page.getByRole("heading", {
-        name: "Confronto con il mese precedente",
+        name: "Rispetto al periodo di confronto",
       }),
     });
-    await expect(comparison).toContainText("Mesi di calendario completi");
+
     await expect(comparison).toContainText("300,00");
     await expect(comparison).toContainText("200,00");
     await expect(comparison).toContainText("70,00");
@@ -88,8 +97,8 @@ for (const width of [320, 650, 960, 1440])
           nodes.every((el) => el.scrollWidth <= el.clientWidth + 1),
         ),
     ).toBe(true);
-    await page.getByLabel("Al", { exact: true }).fill("2025-03-15");
-    await expect(comparison).toContainText("Mese parziale");
+    await page.getByLabel("Fine periodo", { exact: true }).fill("2025-03-15");
+    await page.getByLabel("Fine confronto").fill("2025-02-15");
     await expect(comparison).toContainText("2025-02-15");
     for (const name of ["Movimenti", "Conti e categorie", "Bilancio"]) {
       await page
@@ -111,7 +120,7 @@ for (const width of [320, 650, 960, 1440])
     await page.locator(".movement-filter-panel > summary").click();
     expect(
       await page
-        .getByLabel("Dal", { exact: true })
+        .getByRole("combobox", { name: "Periodo", exact: true })
         .evaluate((el) => el.getBoundingClientRect().width),
     ).toBeGreaterThan(140);
     await page.evaluate(() => window.scrollTo(0, 0));

@@ -94,7 +94,11 @@ export default function AuthGate({
           : "Un account gratuito, un archivio privato. Conferma la tua email prima di accedere."}
       </p>
       <p className="auth-help">
-        Gli account Firebase già usati su bauPatrimonio restano validi. Nessuna
+        L’accesso resta attivo in questa scheda anche aggiornando la pagina. Usa
+        Esci sui dispositivi condivisi.
+      </p>
+      <p className="auth-help">
+        Gli account già usati su bauPatrimonio restano validi. Nessuna
         cancellazione o migrazione automatica dei dati finanziari al primo
         accesso.
       </p>
@@ -212,7 +216,7 @@ export default function AuthGate({
               await cloudRequestRecovery(email);
               if (live.current)
                 setMessage(
-                  "Se l’account esiste, riceverai il link per scegliere una nuova password. Gli invii Firebase hanno quote anti-abuso: evita richieste ripetute.",
+                  "Se l’account esiste, riceverai il link per scegliere una nuova password. Evita richieste ripetute.",
                 );
             } catch (err) {
               if (live.current) setError(explain(err));
@@ -227,7 +231,7 @@ export default function AuthGate({
       {emailWait > 0 && (
         <p className="auth-help">
           Nuovo invio email disponibile tra {emailWait} secondi. Il limite del
-          servizio Firebase resta valido.
+          servizio resta valido.
         </p>
       )}
       {message && <p role="status">{message}</p>}
@@ -291,8 +295,8 @@ export default function AuthGate({
       )}
       <p className="auth-help">
         Nessuna chiave da inserire. Non usare le credenziali bancarie o la
-        password della console Firebase. L’archivio di ogni account è separato
-        dagli altri.
+        password di altri servizi. L’archivio di ogni account è separato dagli
+        altri.
       </p>
       <button
         type="button"

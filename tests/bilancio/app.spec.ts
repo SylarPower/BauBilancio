@@ -77,8 +77,9 @@ test("new private archive, end-of-day balance, CRUD, reload and no browser finan
   await go(page, "Conti e categorie");
   await expect(page.locator(".bb-accounts")).toContainText("980,00");
   await page.reload();
-  await page.getByRole("button", { name: "Accedi o crea account" }).click();
-  await signIn(page);
+  await expect(
+    page.getByRole("heading", { name: "Il tuo bilancio, in chiaro." }),
+  ).toBeVisible();
   await go(page, "Movimenti");
   await expect(page.locator(".movement-row")).toContainText("Test spesa");
   await page.getByRole("button", { name: "Modifica movimento" }).click();

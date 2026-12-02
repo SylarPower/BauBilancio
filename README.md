@@ -15,7 +15,7 @@ Bilancio personale multi-conto, movimenti e categorie. React + TypeScript + Vite
 
 Unico progetto: **baupatrimonio-b99c3**, piano **Spark**, senza Blaze. Restano gli stessi account Email/Password. Auth e dati di altre app/progetti non vanno eliminati. Guida tecnica: [FIREBASE_SETUP.md](FIREBASE_SETUP.md).
 
-L’app salva il payload privato in `vaults/{uid}` con revisione e precondizione atomica; autorizzazioni owner-only/email verificata. Sessione in memoria, nessun dato finanziario o token persistito nel browser; service worker solo risorse statiche. Rilettura necessaria in caso di conflitto. Firestore ha quote gratuite e limite documento: niente promessa di archivio illimitato. Non sono usate Functions, Storage, Analytics o API bancarie.
+L’app salva il payload privato in `vaults/{uid}` con revisione e precondizione atomica; autorizzazioni owner-only/email verificata. Sessione attiva in memoria; per mantenere l’accesso al refresh vengono conservati in sessionStorage esclusivamente UID e refresh token della scheda. Nessuna password, access token o dato finanziario persistito; niente credenziali in localStorage. Logout rimuove la credenziale di scheda, ripristino con rinnovo e verifica proprietario/email prima della lettura. Il service worker conserva solo risorse statiche. Rilettura necessaria in caso di conflitto. Firestore ha quote gratuite e limite documento: niente promessa di archivio illimitato. Non sono usate Functions, Storage, Analytics o API bancarie.
 
 ### Azzeramento finanziario (non ancora eseguito in produzione)
 
@@ -68,3 +68,9 @@ Ordinamento globale prima della paginazione (data, importo Decimal, descrizione,
 ### Tipi e categorie unificati
 
 Nell’interfaccia i tipi selezionabili sono Entrata, Uscita, Da verificare. I trasferimenti si indicano con la categoria Trasferimenti: restano nei saldi, esclusi dai totali e grafici. I vecchi tipi tecnici transfer sono compatibili e presentati nella stessa categoria, con direzione Entrata/Uscita. Le coppie collegate conservano categoria e integrità. Alias condivisi per menu/filtri/grafici e nuovi import: Viaggi e vacanze → Viaggi, Tempo libero e varie → Tempo libero, Casa → Casa e manutenzione; mai cancellati i metadati originali banca, mai dedotte equivalenze arbitrarie per categorie sconosciute.
+
+### Accesso al refresh e Bilancio semplificato
+
+Periodo iniziale: mese corrente fino a oggi, confronto con gli stessi giorni del mese precedente (intervallo limitato alla durata del mese). Scelte mese precedente, ultimi 30 giorni, date personalizzate; confronto precedente o arbitrario, oppure disattivato. Mesi completi confrontati con mese completo; ultime 30 giornate con le 30 precedenti, personalizzati con uguale durata. Variazioni in importo e percentuale (non disponibile con base zero), dati assenti non equiparati a zero. Filtri avanzati separati dal selettore periodo, senza duplicare date. Testi utente e guida senza nomi del backend o dettagli infrastrutturali.
+
+L’accesso è mantenuto al refresh nella stessa scheda; non è un’opzione permanente per tutti i browser/dispositivi. Con storage bloccato il login funziona senza ripristino. Errori temporanei conservano la credenziale per riprovare, revoca o UID incoerente la rimuovono. Al ripristino nessuna creazione automatica di archivio assente; nessun dato finanziario offline. Una bozza non salvata resta solo in memoria e non sopravvive al refresh: avviso di uscita invariato.

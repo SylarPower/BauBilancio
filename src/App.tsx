@@ -13,6 +13,7 @@ import {
   LogOut,
 } from "lucide-react";
 import Decimal from "decimal.js";
+import { cloudRestore, cloudHasSession } from "./cloud";
 import AuthGate from "./AuthGate";
 import { cloudSave, cloudRead, cloudLogout, cloudUseLoaded } from "./cloud";
 import { pref } from "./preferences";
@@ -68,6 +69,33 @@ export default function App({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [confirmation, setConfirmation] = useState("");
+  const [restoringAccess, setRestoringAccess] = useState(
+    !authReturn && cloudHasSession(),
+  );
+  const [accessError, setAccessError] = useState("");
+  useEffect(() => {
+    if (authReturn || !cloudHasSession()) return;
+    let active = true;
+    cloudRestore()
+      .then((s) => {
+        if (active && s) {
+          setStore(s);
+          setMode("personal");
+        }
+      })
+      .catch(() => {
+        if (active)
+          setAccessError(
+            "Non riesco a recuperare l’accesso. Controlla la connessione e riprova, oppure accedi di nuovo.",
+          );
+      })
+      .finally(() => {
+        if (active) setRestoringAccess(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authReturn]);
   const [draft, setDraft] = useState<Store>();
   const store = draft || savedStore;
   const pendingCount = draft
@@ -232,7 +260,7 @@ export default function App({
       setStatus("saved");
       close();
       setNotice(
-        "Archivio finanziario svuotato e riletto da Firebase. Account di accesso conservato.",
+        "Dati finanziari eliminati. Il tuo account di accesso è stato conservato.",
       );
     } catch (e) {
       setStatus("error");
@@ -249,6 +277,13 @@ export default function App({
     setEditing(undefined);
     setModal("movement");
   }
+  if (restoringAccess)
+    return (
+      <main className="bb-welcome">
+        <h1>Bentornato</h1>
+        <p role="status">Sto aprendo il tuo bilancio…</p>
+      </main>
+    );
   const catalog = [
     ...new Set([
       ...movementCatalog(store.movements),
@@ -315,6 +350,33 @@ export default function App({
       </header>
       {mode === "welcome" || mode === "auth" ? (
         <main className="bb-welcome">
+          {accessError && (
+            <>
+              <p role="alert">{accessError}</p>
+              <button
+                className="secondary"
+                onClick={() => {
+                  setRestoringAccess(true);
+                  cloudRestore()
+                    .then((s) => {
+                      if (s) {
+                        setStore(s);
+                        setMode("personal");
+                        setAccessError("");
+                      }
+                    })
+                    .catch(() =>
+                      setAccessError(
+                        "Accesso non disponibile. Riprova oppure accedi di nuovo.",
+                      ),
+                    )
+                    .finally(() => setRestoringAccess(false));
+                }}
+              >
+                Riprova
+              </button>
+            </>
+          )}
           <span className="eyebrow">IL TUO BILANCIO, SENZA RUMORE</span>
           <h1>
             Ogni movimento.
@@ -331,7 +393,7 @@ export default function App({
                 Accedi o crea account
               </button>
               <small>
-                Firebase · archivio privato · nessun collegamento bancario
+                Il tuo spazio privato · nessun collegamento bancario
               </small>
             </div>
           ) : (
@@ -391,8 +453,8 @@ export default function App({
               <section className="card content-card bb-legacy">
                 <h1>Da bauPatrimonio a bauBilancio</h1>
                 <p>
-                  Il vecchio archivio è ancora presente su Firebase. Non è stato
-                  cancellato o migrato automaticamente. Per ripartire, elimina
+                  Il vecchio archivio è ancora presente. Non è stato cancellato
+                  o migrato automaticamente. Per ripartire, elimina
                   esplicitamente i dati finanziari di questo account: saldi,
                   beni, investimenti, valutazioni, movimenti e importazioni.
                 </p>
@@ -423,7 +485,7 @@ export default function App({
                   <div>
                     <div className="eyebrow">
                       {page === "Bilancio"
-                        ? "ENTRATE, SPESE E PROSPETTIVE"
+                        ? "IL TUO MESE, IN CHIARO"
                         : page === "Movimenti"
                           ? "IL TUO REGISTRO QUOTIDIANO"
                           : "UNA STRUTTURA SEMPLICE"}
@@ -728,15 +790,14 @@ export default function App({
           {modal === "reset" && (
             <>
               <p>
-                Questa operazione svuota il documento finanziario dell’account
-                Firebase con cui hai effettuato l’accesso, mantenendo l’account
-                e la password. Non elimina altri account o progetti. Nessun
-                annullamento automatico.
+                Questa operazione elimina i dati finanziari dell’account con cui
+                hai effettuato l’accesso, mantenendo l’account e la password.
+                Gli altri account non cambiano. Non è possibile annullare.
               </p>
               <p>
-                Il contenuto viene sostituito con un bilancio vuoto e riletto
-                dal server prima di confermare la pulizia. Non è una promessa di
-                cancellazione forense di backup del fornitore o copie esportate.
+                Prima di confermare controlliamo che l’archivio sia vuoto. Le
+                copie già esportate e le eventuali copie di sicurezza del
+                servizio non vengono eliminate.
               </p>
               <label>
                 Scrivi ELIMINA
@@ -759,7 +820,7 @@ export default function App({
             <>
               <p>
                 {personal
-                  ? "Firebase · account email/password. Nessun dato finanziario salvato in localStorage."
+                  ? "Accesso con email e password. I dati finanziari non vengono conservati nel browser."
                   : "Demo in memoria. Chiudendo o ricaricando la pagina le modifiche dimostrative si perdono."}
               </p>
               {personal && (
@@ -813,9 +874,9 @@ export default function App({
                 </button>
               )}
               <p className="field-note">
-                Account Auth conservato. Solo Firebase Spark, nessun analytics o
-                connessione bancaria. L’amministratore Firebase ha accesso
-                amministrativo ai dati; non è cifratura end-to-end.
+                Account di accesso conservato. Nessun tracciamento o connessione
+                bancaria. Il gestore del servizio ha accesso amministrativo ai
+                dati; non è cifratura end-to-end.
               </p>
             </>
           )}

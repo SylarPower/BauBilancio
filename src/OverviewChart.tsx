@@ -175,14 +175,17 @@ export default function OverviewChart({
               ) : null,
             )}
           </svg>
-          <p className="field-note">
-            {all.length > 36
-              ? "Grafico limitato agli ultimi 36 periodi con registrazioni. "
-              : ""}
-            Importi netti: i rimborsi riducono le uscite e gli storni riducono
-            le entrate. I periodi senza registrazioni non sono inventati a zero;
-            le linee collegano soltanto i punti disponibili.
-          </p>
+          <details className="chart-help">
+            <summary>Come leggere il grafico</summary>
+            <p className="field-note">
+              {all.length > 36
+                ? "Grafico limitato agli ultimi 36 periodi con registrazioni. "
+                : ""}
+              Importi netti: i rimborsi riducono le uscite e gli storni riducono
+              le entrate. I periodi senza registrazioni non sono inventati a
+              zero; le linee collegano soltanto i punti disponibili.
+            </p>
+          </details>
         </>
       )}
       <details>
