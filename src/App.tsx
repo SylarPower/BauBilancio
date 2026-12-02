@@ -1,3 +1,4 @@
+import Toast from "./Toast";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChartNoAxesCombined,
@@ -444,30 +445,6 @@ export default function App({
             </nav>
           )}
           <main className="bb-main" data-page={page}>
-            {notice && (
-              <div className="bb-notice" role="status">
-                <span>{notice}</span>
-                <button
-                  className="icon-btn"
-                  aria-label="Chiudi messaggio"
-                  onClick={() => setNotice("")}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            )}
-            {error && (
-              <div role="alert" className="bb-error">
-                <p>{error}</p>
-                <button
-                  className="secondary"
-                  disabled={status === "saving"}
-                  onClick={reload}
-                >
-                  Ricarica dati online
-                </button>
-              </div>
-            )}
             {legacy ? (
               <section className="card content-card bb-legacy">
                 <h1>Da bauPatrimonio a bauBilancio</h1>
@@ -708,6 +685,26 @@ export default function App({
               className="workspace-floating-actions"
               id="workspace-floating-actions"
             >
+              {notice && (
+                <Toast
+                  key={notice}
+                  message={notice}
+                  onClose={() => setNotice("")}
+                />
+              )}
+              {error && !modal && (
+                <div role="alert" className="bb-error">
+                  <p>{error}</p>
+                  <button
+                    className="secondary"
+                    disabled={status === "saving"}
+                    onClick={reload}
+                  >
+                    Ricarica dati online
+                  </button>
+                </div>
+              )}
+
               {draft && (
                 <aside
                   className="draft-save-bar"

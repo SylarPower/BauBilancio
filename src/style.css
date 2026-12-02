@@ -1374,3 +1374,45 @@ textarea {
   letter-spacing: -1px;
   color: var(--text);
 }
+/* Split-inspired transient feedback in the shared floating dock. */
+.feedback-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: #202b24;
+  color: #fff;
+  box-shadow: 0 8px 28px #0003;
+  font-size: 13px;
+  animation: modal-rise 160ms ease;
+}
+.feedback-toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.feedback-toast > svg {
+  flex-shrink: 0;
+}
+.feedback-toast .icon-btn {
+  color: inherit;
+  border-color: transparent;
+  background: transparent;
+  flex-shrink: 0;
+}
+.workspace-floating-actions > .bb-error {
+  max-height: 40dvh;
+  overflow: auto;
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--negative);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #0002;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-toast {
+    animation: none;
+  }
+}

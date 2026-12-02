@@ -349,3 +349,68 @@ for (const width of [320, 1440])
     await expect(page.locator(".draft-save-bar")).toBeVisible();
     expect(cloud.writes).toBe(0);
   });
+
+for (const width of [320, 1440])
+  test(`daily flows keep calendar gaps and toast expires without losing draft ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    const s = structuredClone(cloud.document!);
+    s.movements.push({
+      id: "later",
+      assetId: s.assets[0].id,
+      date: "2026-02-13",
+      amount: "-25",
+      currency: "EUR",
+      description: "Giorno successivo",
+      category: "Tempo libero",
+      movementKind: "expense",
+    });
+    cloud.remote = s;
+    await page.reload();
+    const chart = page.locator(".overview-chart");
+    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
+    await expect(chart.locator(".daily-flow-bar")).toHaveCount(8);
+    await expect(chart.locator("polyline")).toHaveCount(0);
+    await chart.locator("details > summary").click();
+    await expect(chart.locator("tbody")).toContainText("2026-02-11");
+    await expect(chart.locator("tbody")).toContainText("2026-02-12");
+    expect(
+      await chart
+        .locator("svg")
+        .evaluate((el) => !/NaN|Infinity/.test(el.outerHTML)),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/daily-gaps-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Movimenti", exact: true })
+      .click();
+    await page
+      .locator(".movement-row")
+      .first()
+      .getByLabel("Categoria del movimento")
+      .selectOption("Shopping");
+    const toast = page.locator(".feedback-toast");
+    await expect(toast).toContainText("bozza");
+    expect(
+      await toast.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.top >= 0 &&
+          r.bottom <= innerHeight &&
+          r.left >= 0 &&
+          r.right <= innerWidth
+        );
+      }),
+    ).toBe(true);
+    await page.mouse.move(0, 0);
+    await page.locator("h1").click();
+    await page.clock.runFor(6000);
+    await expect(toast).toHaveCount(0);
+    await expect(page.locator(".draft-save-bar")).toBeVisible();
+    expect(cloud.writes).toBe(0);
+  });
