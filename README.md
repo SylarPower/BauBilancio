@@ -91,3 +91,10 @@ Il marcatore `categoryCatalogVersion: 2` applica una sola volta il catalogo appr
 Le etichette bancarie non popolano più i menu; solo catalogo e categorie create esplicitamente. Nuove etichette sconosciute → Da categorizzare, senza perdere il tipo Entrata/Uscita dal segno. Non occorre cancellare i conti o i saldi per sostituire i movimenti.
 
 Bilancio mostra subito i totali con variazioni percentuali interne, dati mancanti e precedente zero distinti. Nessuna card di confronto separata. Periodo, confronto e filtri chiusi in un disclosure secondario. Hero compatto, segni centrati in cerchi fissi, grafico a singolo periodo più leggibile e testi ripetuti rimossi. Test: 114 unitari, 62 browser in esecuzione completa, smoke Pages separato; backend simulato, non certificazione di un backend reale.
+
+### Tipi definitivi e mese precedente (aggiornamento)
+Nell’interfaccia esistono solo Entrata e Uscita; Trasferimenti rimane una categoria con contabilizzazione dedicata. Rimosso il tipo Da verificare. Da categorizzare è solo una categoria: questi movimenti contribuiscono a entrate, uscite e grafici. Il filtro rapido, i conteggi e i badge usano tale categoria e non il tipo.
+
+Gli archivi legacy con `movementKind: review` vengono normalizzati in memoria dal segno, assegnando Da categorizzare salvo trasferimenti espliciti. Nessuna scrittura al login: persistenza al successivo salvataggio esplicito. Le vecchie regole che assegnavano review vengono rimosse: non devono rigenerare tipi obsoleti. Lo schema accetta review soltanto per leggere i dati storici. Importi zero: direzione convenzionale Entrata, contributo zero, nessun tipo incerto. Correzioni manuali di rimborsi e storni conservate.
+
+Bilancio si apre sul mese precedente completo e lo confronta con il mese completo ancora prima. Mese corrente e intervalli personalizzati restano selezionabili nel pannello chiuso. Verifica: 115 unitari e 62 browser in esecuzione completa; backend simulato. Nessuna modifica amministrativa ai dati reali.

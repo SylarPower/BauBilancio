@@ -47,6 +47,7 @@ export type Movement = {
   manualEdited?: boolean;
   transferId?: string;
   category?: string;
+  /** review is accepted only for reading legacy archives; normalized on load. */
   movementKind?: "income" | "expense" | "transfer" | "review";
   categoryOrigin?: "manual" | "bank" | "history";
   bank?: {

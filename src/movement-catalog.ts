@@ -1,5 +1,5 @@
 import type { Movement } from "./model";
-import { categoryOf } from "./movement-categories";
+import { categoryOf, automaticKind } from "./movement-categories";
 export { canonicalCategories as defaultMovementCategories } from "./category-labels";
 import {
   canonicalCategories as defaultMovementCategories,
@@ -129,8 +129,30 @@ export const categoryHelp = [
  * Amounts, dates, balances, transfer links, signed/manual directions and raw bank metadata remain intact.
  */
 export function upgradeCategoryCatalog(store: import("./model").Store) {
-  if (store.bilancioVersion !== 1 || store.categoryCatalogVersion === 2)
-    return store;
+  if (store.bilancioVersion !== 1) return store;
+  if (
+    store.movements.some((m) => m.movementKind === "review") ||
+    store.rules?.some((r) => r.kind === "review")
+  ) {
+    store = structuredClone(store);
+    store.movements = store.movements.map((m) =>
+      m.movementKind === "review"
+        ? {
+            ...m,
+            movementKind: automaticKind(
+              m.amount,
+              m.transferId ? "Trasferimenti" : m.category,
+            ),
+            category:
+              m.transferId || m.category === "Trasferimenti"
+                ? "Trasferimenti"
+                : "Da categorizzare",
+          }
+        : m,
+    );
+    store.rules = store.rules?.filter((r) => r.kind !== "review");
+  }
+  if (store.categoryCatalogVersion === 2) return store;
   const next = structuredClone(store);
   next.categoryCatalogVersion = 2;
   next.customCategories = [];

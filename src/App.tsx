@@ -1197,10 +1197,7 @@ function MovementForm({
             setDraftAmount(e.target.value);
             try {
               const n = new Decimal(amount(e.target.value));
-              if (!kindChosen)
-                setDraftKind(
-                  n.gt(0) ? "income" : n.lt(0) ? "expense" : "review",
-                );
+              if (!kindChosen) setDraftKind(n.lt(0) ? "expense" : "income");
             } catch {}
           }}
           placeholder="-45,50 per una uscita; 100 per un’entrata"
@@ -1410,7 +1407,10 @@ function RuleManager({
         <div className="bb-rule" key={r.id}>
           <span>
             “{r.contains}” → {canonicalCategory(r.category)} ·{" "}
-            {movementKinds[r.kind]} ·{" "}
+            {r.kind === "review"
+              ? "Categoria da assegnare"
+              : movementKinds[r.kind]}{" "}
+            ·{" "}
             {store.assets.find((a) => a.id === r.accountId)?.name ||
               "Tutti i conti"}
           </span>
@@ -1449,8 +1449,7 @@ function RuleManager({
                 id: uid(),
                 contains,
                 category: text(f, "category"),
-                kind: text(f, "kind") as
-                  "income" | "expense" | "transfer" | "review",
+                kind: text(f, "kind") as "income" | "expense" | "transfer",
                 ...(text(f, "account")
                   ? { accountId: text(f, "account") }
                   : {}),

@@ -97,7 +97,9 @@ export function classify(s: Store, m: Movement) {
       movementKind:
         canonicalCategory(r.category) === "Trasferimenti"
           ? ("transfer" as const)
-          : r.kind,
+          : r.kind === "review"
+            ? automaticKind(m.amount)
+            : r.kind,
       categoryOrigin: "history" as const,
     };
   }

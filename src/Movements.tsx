@@ -40,12 +40,14 @@ export default function Movements({
     [kind, setKind] = useState(""),
     [category, setCategory] = useState(""),
     [from, setFrom] = useState(
-      view === "insights" ? presetRange("month").from : "",
+      view === "insights" ? presetRange("previous-month").from : "",
     ),
-    [to, setTo] = useState(view === "insights" ? presetRange("month").to : ""),
+    [to, setTo] = useState(
+      view === "insights" ? presetRange("previous-month").to : "",
+    ),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
-  const [periodPreset, setPeriodPreset] = useState("month"),
+  const [periodPreset, setPeriodPreset] = useState("previous-month"),
     [compareMode, setCompareMode] = useState("previous"),
     [compareFrom, setCompareFrom] = useState(""),
     [compareTo, setCompareTo] = useState("");
@@ -306,7 +308,7 @@ export default function Movements({
             <h2>Importazione e filtri</h2>
             <p>
               {view === "insights"
-                ? "Entrate e uscite nette, senza trasferimenti e operazioni da verificare."
+                ? "Entrate e uscite nette, senza trasferimenti."
                 : "Tutte le operazioni, con categorie e dettagli modificabili."}
             </p>
           </div>
@@ -555,10 +557,10 @@ export default function Movements({
                 .
               </p>
             )}
-            {(summary.transfers > 0 || summary.review > 0) && (
+            {(summary.transfers > 0 || summary.uncategorized > 0) && (
               <p className="summary-exclusions">
-                {summary.transfers} trasferimenti · {summary.review} da
-                verificare esclusi dai totali
+                {summary.transfers} trasferimenti esclusi ·{" "}
+                {summary.uncategorized} da categorizzare inclusi nei totali
               </p>
             )}
           </section>
@@ -632,23 +634,25 @@ export default function Movements({
               <strong>
                 {
                   store.movements.filter(
-                    (m) => kindOf(m) === "review" && m.currency === currency,
+                    (m) =>
+                      categoryOf(m) === "Da categorizzare" &&
+                      m.currency === currency,
                   ).length
                 }{" "}
-                da verificare · {currency}
+                da categorizzare · {currency}
               </strong>
               <p>
-                Esclusi da entrate e uscite finché non scegli il tipo corretto.
-                Il saldo del conto li include.
+                Già inclusi in entrate, uscite e saldi. Assegna una categoria
+                per completare il dettaglio.
               </p>
             </div>
             <button
               className="secondary"
               onClick={() => {
-                setKind("review");
+                setKind("");
                 setSearch("");
                 setAccount("");
-                setCategory("");
+                setCategory("Da categorizzare");
                 setFrom("");
                 setTo("");
                 setMinAmount("");
@@ -656,7 +660,7 @@ export default function Movements({
                 setPage(0);
               }}
             >
-              Mostra da verificare
+              Mostra da categorizzare
             </button>
           </div>
           <fieldset disabled={bulkBusy} className="bulk-tools online-workspace">
@@ -851,7 +855,7 @@ export default function Movements({
           )}
           {filtered.slice(current * 40, (current + 1) * 40).map((m) => (
             <article
-              className={`movement-row${onEdit ? " has-edit" : ""}${kindOf(m) === "review" ? " needs-review" : ""}`}
+              className={`movement-row${onEdit ? " has-edit" : ""}${categoryOf(m) === "Da categorizzare" ? " needs-review" : ""}`}
               key={m.id}
             >
               <div>
@@ -871,8 +875,8 @@ export default function Movements({
                     }}
                   />
                   Seleziona
-                  {kindOf(m) === "review" && (
-                    <span className="review-badge">Da verificare</span>
+                  {categoryOf(m) === "Da categorizzare" && (
+                    <span className="review-badge">Da categorizzare</span>
                   )}
                 </label>
                 <small>

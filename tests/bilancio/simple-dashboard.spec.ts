@@ -13,6 +13,7 @@ async function start(page: any) {
     ["2026-02-10", "-10", "expense"],
     ["2026-02-10", "100", "income"],
     ["2026-01-10", "1000", "income"],
+    ["2026-01-10", "-5", "expense"],
   ].map(([date, amount, movementKind], i) => ({
     id: String(i),
     assetId: s.assets[0].id,
@@ -68,9 +69,9 @@ for (const width of [320, 1440])
     await page.locator(".balance-controls > summary").click();
     await expect(
       page.getByRole("combobox", { name: "Periodo", exact: true }),
-    ).toHaveValue("month");
-    await expect(page.locator(".movement-summary")).toContainText("200,00");
-    await expect(page.locator(".movement-summary")).toContainText("20,00");
+    ).toHaveValue("previous-month");
+    await expect(page.locator(".movement-summary")).toContainText("100,00");
+    await expect(page.locator(".movement-summary")).toContainText("10,00");
     await expect(page.locator(".movement-summary")).toContainText("100%");
     await page
       .getByRole("combobox", { name: "Periodo", exact: true })
@@ -108,10 +109,12 @@ for (const width of [320, 1440])
       "open",
       "",
     );
-    await expect(summary.getByLabel("Variazione entrate")).toHaveText("+100%");
+    await expect(summary).toContainText("2026-02-01 — 2026-02-28");
+    await expect(summary).toContainText("+100,00");
+    await expect(summary.getByLabel("Variazione entrate")).toHaveText("-90%");
     await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
     await expect(summary.getByLabel("Variazione differenza")).toHaveText(
-      "+100%",
+      "-91%",
     );
     await expect(
       page.getByRole("heading", { name: "Rispetto al periodo precedente" }),

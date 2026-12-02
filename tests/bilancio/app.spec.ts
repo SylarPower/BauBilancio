@@ -228,6 +228,10 @@ for (const width of [320, 390, 768, 1440])
         expect(geometry.every(Boolean)).toBe(true);
       }
       await go(page, "Bilancio");
+      await page.locator(".balance-controls > summary").click();
+      await page
+        .getByRole("combobox", { name: "Periodo", exact: true })
+        .selectOption("month");
       await page.getByRole("button", { name: "Anello", exact: true }).click();
       await expect(page.locator(".movement-ring")).toBeVisible();
       await page.getByRole("button", { name: "Nascondi importi" }).click();

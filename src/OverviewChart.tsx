@@ -15,7 +15,7 @@ export default function OverviewChart({
   const totals = new Map<string, { income: Decimal; expense: Decimal }>();
   for (const m of movements) {
     const k = kindOf(m);
-    if (k === "review" || k === "transfer") continue;
+    if (k === "transfer") continue;
     const key = m.date.slice(
         0,
         period === "year" ? 4 : period === "day" ? 10 : 7,

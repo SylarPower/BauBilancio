@@ -57,9 +57,24 @@ test("review shortcut clears narrowing filters; bulk preview changes only select
   page,
 }) => {
   const cloud = await setup(page);
-  await expect(page.locator(".review-banner")).toContainText("3 da verificare");
-  await page.getByRole("button", { name: "Mostra da verificare" }).click();
+  await expect(page.locator(".review-banner")).toContainText(
+    "3 da categorizzare",
+  );
+  await page.getByRole("button", { name: "Mostra da categorizzare" }).click();
   await expect(page.locator(".review-badge")).toHaveCount(3);
+  await expect(page.locator('option[value="review"]')).toHaveCount(0);
+  await page.locator(".movement-filter-panel > summary").click();
+  await expect(
+    page
+      .locator(".movement-filter-panel")
+      .getByRole("combobox", { name: "Tipo", exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page
+      .locator(".movement-filter-panel")
+      .getByRole("combobox", { name: "Categoria", exact: true }),
+  ).toHaveValue("Da categorizzare");
+  await expect(page.locator("body")).not.toContainText("Da verificare");
   await page.getByLabel("Seleziona movimento Test a", { exact: true }).check();
   await page.getByLabel("Seleziona movimento Test b", { exact: true }).check();
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
@@ -87,7 +102,7 @@ test("review shortcut clears narrowing filters; bulk preview changes only select
   ).toBe(true);
   expect(
     cloud.document?.movements.find((m) => m.id === "c")?.movementKind,
-  ).toBe("review");
+  ).toBe("income");
   expect(cloud.document?.movements.map((m) => m.amount)).toEqual([
     "-100",
     "-20",

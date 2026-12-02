@@ -27,7 +27,7 @@ for (const width of [320, 650, 960, 1440])
       ["2025-03-15", "-90", "expense", "Casa"],
       ["2025-03-16", "20", "expense", "Casa"],
       ["2025-03-17", "-1000", "transfer", "Trasferimenti"],
-      ["2025-03-18", "-900", "review", "Da categorizzare"],
+      ["2025-03-18", "-900", "transfer", "Trasferimenti"],
     ].map(([date, amount, movementKind, category], i) => ({
       id: String(i),
       assetId: a.id,

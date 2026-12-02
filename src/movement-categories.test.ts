@@ -79,7 +79,7 @@ it("bank wording alone never excludes signed cash from income and outflows", () 
   ]);
   expect(summary.income.toString()).toBe("0");
   expect(summary.expense.toString()).toBe("100");
-  expect(summary.review).toBe(0);
+  expect(summary.uncategorized).toBe(1);
 });
 it("does not overwrite changed amount or arbitrary references in text", async () => {
   const s = demo(),
@@ -191,7 +191,7 @@ it("does not learn all POS payments as one merchant", () => {
   ).toBe("Spesa casa");
 });
 
-it("classifies bank-like descriptions by sign, preserving explicit transfers and zero review", () => {
+it("classifies bank-like descriptions by sign, preserving explicit transfers without a review type", () => {
   for (const text of [
     "Bonifico disposto",
     "Bonifico ricevuto",
@@ -211,6 +211,42 @@ it("classifies bank-like descriptions by sign, preserving explicit transfers and
       .movementKind,
   ).toBe("transfer");
   expect(suggestClassification("Bonifico", "", "0", "a", []).movementKind).toBe(
-    "review",
+    "income",
   );
+});
+
+import {
+  categoryOf,
+  kindOf,
+  selectableMovementKinds,
+} from "./movement-categories";
+import { upgradeCategoryCatalog } from "./movement-catalog";
+import { emptyBilancio } from "./bilancio";
+it("legacy review directions become signed cash with an uncategorized category, without rewriting on read", () => {
+  const s = emptyBilancio();
+  s.movements = ["-12", "15", "0"].map((amount, i) => ({
+    id: String(i),
+    assetId: "a",
+    date: "2026-01-01",
+    amount,
+    currency: "EUR",
+    description: "Test",
+    movementKind: "review",
+    category: "Alimentari",
+  }));
+  const copy = structuredClone(s),
+    next = upgradeCategoryCatalog(s);
+  expect(s).toEqual(copy);
+  expect(next.movements.map(kindOf)).toEqual(["expense", "income", "income"]);
+  expect(next.movements.map(categoryOf)).toEqual([
+    "Da categorizzare",
+    "Da categorizzare",
+    "Da categorizzare",
+  ]);
+  const summary = movementSummary(next.movements);
+  expect(summary.income.toString()).toBe("15");
+  expect(summary.expense.toString()).toBe("12");
+  expect(summary.uncategorized).toBe(3);
+  expect(Object.keys(selectableMovementKinds)).toEqual(["income", "expense"]);
+  expect(upgradeCategoryCatalog(next)).toBe(next);
 });
