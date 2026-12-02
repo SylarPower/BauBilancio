@@ -1020,3 +1020,68 @@
     font-size: 23px;
   }
 }
+
+/* BauSplit motion vocabulary: 140ms fades, 160ms/8px modal rise,
+   restrained control feedback and 250ms chart transitions. */
+@keyframes bau-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bau-modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.bb-overlay {
+  animation: bau-fade-in 0.14s ease;
+}
+.bb-dialog {
+  animation: bau-modal-rise 0.16s ease;
+}
+.bb-notice {
+  animation: bau-modal-rise 0.16s ease;
+}
+.bb-main > section,
+.bb-main > .movement-page {
+  animation: bau-fade-in 0.14s ease;
+}
+button,
+.bb-nav button {
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease,
+    transform 0.1s ease;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+input,
+select,
+textarea {
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+.category-track > span {
+  transition: width 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

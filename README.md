@@ -79,3 +79,6 @@ L’accesso è mantenuto al refresh nella stessa scheda; non è un’opzione per
 Alias condivisi anche per Tempo libero varie → Tempo libero e Stipendio e pensione / Stipendi e pensione → Stipendi e pensioni. Le categorie sconosciute non sono fuse arbitrariamente. Dati bancari originali conservati. Bilancio mostra segni espliciti nei totali e nei grafici, uscite sotto lo zero e anello categorie con totale/quote. Nessun pannello “Come leggere il grafico”. La privacy nasconde importi, proporzioni e percentuali del confronto.
 
 L’azzeramento richiede ancora l’azione autenticata nel Profilo e la parola ELIMINA: svuota solo l’archivio finanziario corrente e lo rilegge per verifica. Nessuna cancellazione amministrativa online è stata eseguita dall’agente; i test automatizzati simulano il servizio e non certificano il backend reale.
+
+### Identità BauSalvadanaio e movimento
+Logo scelto ricostruito in SVG scalabile, con orecchio leggermente accorciato; unica sorgente `public/icon.svg` per intestazione, favicon, PWA e Apple. Master ed export PNG 2048 in `design/brand/`. Rigenerare con `npm run build:icons`. Transizioni ispirate al CSS di BauSplit consultato in sola lettura, rispettando `prefers-reduced-motion`. Verifica: 112 test unitari, 59 browser e smoke Pages separato; servizio dati simulato nei browser, nessuna verifica reale del backend o cancellazione online.
