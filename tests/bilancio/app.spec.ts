@@ -9,6 +9,8 @@ async function login(page: Page, legacy = false) {
   if (legacy) cloud.remote = demo();
   await page.getByRole("button", { name: "Accedi o crea account" }).click();
   await signIn(page);
+  if (await page.locator(".balance-controls").count())
+    await page.locator(".balance-controls > summary").click();
   return cloud;
 }
 async function go(page: Page, name: string) {
@@ -159,7 +161,9 @@ test("rules require historical preview and preserve manual categories", async ({
   await addMovement(page, "Farmacia esempio");
   await go(page, "Conti e categorie");
   await page.getByLabel("Descrizione contiene").fill("farmacia");
-  await page.getByLabel("Categoria della regola").selectOption("Salute");
+  await page
+    .getByLabel("Categoria della regola")
+    .selectOption("Salute e cura personale");
   await page.getByLabel("Tipo della regola").selectOption("expense");
   await page
     .getByRole("heading", { name: "Regole automatiche" })
@@ -195,6 +199,8 @@ for (const width of [320, 390, 768, 1440])
       cloud.remote = demoBilancio();
       await page.getByRole("button", { name: "Accedi o crea account" }).click();
       await signIn(page);
+      if (await page.locator(".balance-controls").count())
+        await page.locator(".balance-controls > summary").click();
       for (const name of ["Bilancio", "Movimenti", "Conti e categorie"]) {
         await go(page, name);
         expect(
@@ -203,12 +209,16 @@ for (const width of [320, 390, 768, 1440])
           ),
         ).toBe(true);
         const geometry = await page
-          .locator(".content-card")
+          .locator(".content-card:visible")
           .evaluateAll((cards) =>
             cards.map((el) => {
               const b = el.getBoundingClientRect();
               return [...el.children]
-                .filter((c) => getComputedStyle(c).display !== "none")
+                .filter(
+                  (c) =>
+                    c.getBoundingClientRect().width > 0 &&
+                    getComputedStyle(c).display !== "none",
+                )
                 .every((c) => {
                   const r = c.getBoundingClientRect();
                   return r.left >= b.left + 15 && r.right <= b.right - 15;

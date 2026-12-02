@@ -15,7 +15,13 @@ import {
   automaticKind,
 } from "./movement-categories";
 export function emptyBilancio(): Store {
-  return { ...empty(), bilancioVersion: 1, customCategories: [], rules: [] };
+  return {
+    ...empty(),
+    bilancioVersion: 1,
+    categoryCatalogVersion: 2,
+    customCategories: [],
+    rules: [],
+  };
 }
 export function validDate(value: string) {
   return (

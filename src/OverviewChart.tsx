@@ -39,7 +39,7 @@ export default function OverviewChart({
     span = hi - lo;
   const y = (v: number) => 32 + ((hi - v) / span) * 208,
     x = (i: number) =>
-      shown.length === 1 ? 400 : 88 + i * (648 / Math.max(1, shown.length - 1));
+      shown.length === 1 ? 200 : 88 + i * (648 / Math.max(1, shown.length - 1));
   const fmt = (v: Decimal) =>
     hidden
       ? "••••••"
@@ -54,10 +54,7 @@ export default function OverviewChart({
         <div>
           <span className="eyebrow">IL QUADRO GENERALE</span>
           <h2>Entrate e uscite nel tempo</h2>
-          <p>
-            Flussi netti in {currency}, non saldi dei conti. Trasferimenti e Da
-            verificare esclusi.
-          </p>
+          <p>Flussi netti · {currency}</p>
         </div>
         <label>
           Raggruppa per
@@ -81,8 +78,8 @@ export default function OverviewChart({
             <span>− Uscite</span>
           </div>
           <svg
-            className="monthly-chart overview-svg"
-            viewBox="0 0 800 290"
+            className={`monthly-chart overview-svg ${shown.length === 1 ? "single-period" : ""}`}
+            viewBox={`0 0 ${shown.length === 1 ? 400 : 800} 290`}
             role="img"
             aria-label="Andamento generale di entrate e uscite nette"
           >
@@ -101,7 +98,13 @@ export default function OverviewChart({
                 }).format(lo)}
               </text>
             )}
-            <line x1="64" x2="736" y1={y(0)} y2={y(0)} stroke="var(--border)" />
+            <line
+              x1="64"
+              x2={shown.length === 1 ? 368 : 736}
+              y1={y(0)}
+              y2={y(0)}
+              stroke="var(--border)"
+            />
             <text x="10" y={y(0) - 8} fill="var(--muted)" fontSize="12">
               0
             </text>
@@ -110,7 +113,7 @@ export default function OverviewChart({
                 {shown.length === 1 && (
                   <>
                     <rect
-                      x={j ? 424 : 304}
+                      x={j ? 224 : 104}
                       y={Math.min(
                         y(0),
                         y(
@@ -137,7 +140,7 @@ export default function OverviewChart({
                       fill={j ? "var(--negative)" : "var(--positive)"}
                     />
                     <text
-                      x={j ? 460 : 340}
+                      x={j ? 260 : 140}
                       y={Math.max(
                         18,
                         Math.min(

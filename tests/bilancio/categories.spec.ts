@@ -27,6 +27,7 @@ async function start(page: any) {
       kind: "expense",
     },
   ];
+  s.customCategories = ["Svago storico"];
   cloud.remote = s;
   await page.getByRole("button", { name: "Accedi o crea account" }).click();
   await signIn(page);
@@ -113,4 +114,64 @@ test("positive expense and negative income clearly explained without changing si
   expect(
     cloud.document?.movements.find((m) => m.description === "Storno sintetico"),
   ).toMatchObject({ amount: "-10", movementKind: "income" });
+});
+
+test("approved legacy catalogue upgrade keeps cash and raw labels, no write on login; persists on explicit save", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cloud = await mockCloud(page),
+    s = emptyBilancio();
+  delete s.categoryCatalogVersion;
+  s.assets = [newAccount("Test", "", "EUR", "100", "2026-01-01")];
+  s.customCategories = [
+    "Trasporti",
+    "Trasporti, noleggi, taxi e parcheggi",
+    "Shopping",
+  ];
+  s.movements = [
+    {
+      id: "x",
+      assetId: s.assets[0].id,
+      date: "2026-01-02",
+      amount: "-12",
+      currency: "EUR",
+      description: "Sintetico",
+      category: "Trasporti, noleggi, taxi e parcheggi",
+      movementKind: "expense",
+      bank: {
+        provider: "fideuram",
+        category: "Trasporti, noleggi, taxi e parcheggi",
+        operation: "Sintetico",
+        details: "",
+        status: "CONTABILIZZATO",
+        account: "Test",
+      },
+    },
+  ];
+  cloud.remote = s;
+  await page.getByRole("button", { name: "Accedi o crea account" }).click();
+  await signIn(page);
+  expect(cloud.writes).toBe(0);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  const category = page.getByLabel("Categoria del movimento");
+  await expect(category).toHaveValue("Mobilità");
+  const labels = await category.locator("option").allTextContents();
+  expect(labels).toHaveLength(24);
+  expect(labels).not.toContain("Trasporti");
+  expect(labels).not.toContain("Shopping");
+  await category.selectOption("Alimentari");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  expect(cloud.document?.categoryCatalogVersion).toBe(2);
+  expect(cloud.document?.customCategories).toEqual([]);
+  expect(cloud.document?.movements[0]).toMatchObject({
+    amount: "-12",
+    bank: { category: "Trasporti, noleggi, taxi e parcheggi" },
+  });
+  expect(cloud.document?.assets).toEqual(s.assets);
 });

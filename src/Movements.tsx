@@ -206,8 +206,9 @@ export default function Movements({
   ].filter(Boolean).length;
   const max = Math.max(0, Math.ceil(filtered.length / 40) - 1),
     current = Math.min(page, max);
-  return (
+  const tools = (
     <>
+      {" "}
       {view === "insights" && (
         <section className="card content-card period-panel">
           <div className="period-grid">
@@ -468,10 +469,35 @@ export default function Movements({
           </button>
         </details>
       </section>
+    </>
+  );
+  function variation(current: Decimal, previous: Decimal) {
+    if (!comparisonValid || !nowRows.length || !beforeRows.length)
+      return "Confronto non disponibile";
+    if (hidden) return "•••%";
+    if (previous.isZero()) return "Percentuale non disponibile";
+    const n = current.sub(previous).div(previous.abs()).mul(100);
+    return (
+      new Intl.NumberFormat("it-IT", {
+        maximumFractionDigits: 1,
+        signDisplay: "exceptZero",
+      }).format(n.toNumber()) + "%"
+    );
+  }
+  const comparisonLabel =
+    compareMode === "custom" ? "al periodo scelto" : "al periodo precedente";
+  return (
+    <>
+      {view === "register" && tools}
       {view === "insights" && (
         <>
           <section className="card content-card movement-summary">
-            <h2>Il periodo in breve</h2>
+            <div className="summary-heading">
+              <h2>Il periodo in breve</h2>
+              <span>
+                {from} — {to} · {currency}
+              </span>
+            </div>
             <div className="movement-metrics">
               <p>
                 <span className="metric-label">
@@ -480,6 +506,14 @@ export default function Movements({
                 <strong className="movement-total">
                   {signed(summary.income)}
                 </strong>
+                {compareMode !== "none" && (
+                  <span
+                    className="metric-change"
+                    aria-label="Variazione entrate"
+                  >
+                    {variation(nowSummary.income, beforeSummary.income)}
+                  </span>
+                )}
               </p>
               <p>
                 <span className="metric-label">
@@ -488,76 +522,56 @@ export default function Movements({
                 <strong className="movement-total">
                   {signed(summary.expense.neg())}
                 </strong>
+                {compareMode !== "none" && (
+                  <span
+                    className="metric-change"
+                    aria-label="Variazione uscite"
+                  >
+                    {variation(nowSummary.expense, beforeSummary.expense)}
+                  </span>
+                )}
               </p>
               <p>
                 Differenza
                 <strong className="movement-total">
                   {signed(summary.balance)}
                 </strong>
+                {compareMode !== "none" && (
+                  <span
+                    className="metric-change"
+                    aria-label="Variazione differenza"
+                  >
+                    {variation(nowSummary.balance, beforeSummary.balance)}
+                  </span>
+                )}
               </p>
             </div>
-            <p>
-              {summary.transfers} trasferimenti · {summary.review} da verificare
-              · {currency}
-            </p>
-          </section>
-          {compareMode !== "none" && (
-            <section className="card content-card">
-              <h2>
-                {compareMode === "custom"
-                  ? "Confronto personalizzato"
-                  : "Rispetto al periodo precedente"}
-              </h2>
-              <p>
+            {compareMode !== "none" && (
+              <p className="summary-comparison-note">
+                Variazioni rispetto {comparisonLabel}
                 {comparisonValid
-                  ? `${from} — ${to} rispetto a ${comparisonRange.from} — ${comparisonRange.to}.`
-                  : "Scegli le date da confrontare."}{" "}
-                {periodPreset === "month" && compareMode === "previous"
-                  ? "Mese in corso fino a oggi, confrontato con gli stessi giorni del mese precedente."
-                  : ""}{" "}
-                Le variazioni riguardano i dati registrati: periodi senza
-                registrazioni non equivalgono a zero.
+                  ? ` · ${comparisonRange.from} — ${comparisonRange.to}`
+                  : ""}
+                .
               </p>
-              {!nowRows.length || !beforeRows.length ? (
-                <p>
-                  Dati assenti in almeno uno dei periodi: confronto non
-                  disponibile, non zero.
-                </p>
-              ) : (
-                <div className="movement-metrics movement-comparison">
-                  {[
-                    ["Entrate", nowSummary.income, beforeSummary.income],
-                    ["Uscite nette", nowSummary.expense, beforeSummary.expense],
-                  ].map(([label, a, b]) => (
-                    <p key={String(label)}>
-                      {String(label)}
-                      <strong>
-                        {format(a as Decimal)} · prima {format(b as Decimal)}
-                      </strong>
-                      <span>
-                        Variazione{" "}
-                        {signed(
-                          new Decimal((a as Decimal).toString()).sub(
-                            (b as Decimal).toString(),
-                          ),
-                        )}
-                        {hidden
-                          ? " · •••%"
-                          : (b as Decimal).isZero()
-                            ? " · percentuale non disponibile"
-                            : ` · ${new Decimal((a as Decimal).toString())
-                                .sub((b as Decimal).toString())
-                                .div((b as Decimal).abs())
-                                .mul(100)
-                                .toDecimalPlaces(1)
-                                .toString()}%`}
-                      </span>
-                    </p>
-                  ))}
-                </div>
+            )}
+            {(summary.transfers > 0 || summary.review > 0) && (
+              <p className="summary-exclusions">
+                {summary.transfers} trasferimenti · {summary.review} da
+                verificare esclusi dai totali
+              </p>
+            )}
+          </section>
+          <details className="balance-controls card">
+            <summary>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              Periodo e filtri
+              {activeFilters > 0 && (
+                <span className="filter-count">{activeFilters} attivi</span>
               )}
-            </section>
-          )}
+            </summary>
+            {tools}
+          </details>
           <OverviewChart
             movements={filtered}
             hidden={hidden}
@@ -572,8 +586,14 @@ export default function Movements({
               setCategory(c);
               setPage(0);
               document
+                .querySelector<HTMLDetailsElement>(".balance-controls")
+                ?.setAttribute("open", "");
+              document
                 .querySelector<HTMLDetailsElement>(".movement-filter-panel")
                 ?.setAttribute("open", "");
+              document
+                .querySelector(".balance-controls")
+                ?.scrollIntoView({ block: "nearest" });
             }}
           />
         </>

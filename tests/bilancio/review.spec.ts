@@ -42,6 +42,8 @@ for (const width of [320, 650, 960, 1440])
     cloud.remote = s;
     await page.getByRole("button", { name: "Accedi o crea account" }).click();
     await signIn(page);
+    if (await page.locator(".balance-controls").count())
+      await page.locator(".balance-controls > summary").click();
     await page.locator(".movement-filter-panel > summary").click();
     await page
       .getByRole("combobox", { name: "Periodo", exact: true })
@@ -53,22 +55,20 @@ for (const width of [320, 650, 960, 1440])
       .selectOption("custom");
     await page.getByLabel("Inizio confronto").fill("2025-02-01");
     await page.getByLabel("Fine confronto").fill("2025-02-28");
-    const comparison = page.locator(".content-card").filter({
-      has: page.getByRole("heading", {
-        name: "Confronto personalizzato",
-      }),
-    });
-
+    const comparison = page.locator(".movement-summary");
+    await expect(
+      page.getByRole("heading", { name: "Rispetto al periodo precedente" }),
+    ).toHaveCount(0);
     await expect(
       page.getByText("Come leggere il grafico", { exact: true }),
     ).toHaveCount(0);
-    await expect(page.locator(".movement-summary")).toContainText("+300,00");
-    await expect(page.locator(".movement-summary")).toContainText("-70,00");
-    await expect(page.locator(".movement-summary")).toContainText("+230,00");
-    await expect(comparison).toContainText("300,00");
-    await expect(comparison).toContainText("200,00");
-    await expect(comparison).toContainText("70,00");
-    await expect(comparison).toContainText("50,00");
+    await expect(comparison).toContainText("+300,00");
+    await expect(comparison).toContainText("-70,00");
+    await expect(comparison).toContainText("+230,00");
+    await expect(comparison.getByLabel("Variazione entrate")).toHaveText(
+      "+50%",
+    );
+    await expect(comparison.getByLabel("Variazione uscite")).toHaveText("+40%");
     await page
       .locator("summary")
       .filter({ hasText: "Valori mensili accessibili" })
@@ -98,7 +98,7 @@ for (const width of [320, 650, 960, 1440])
     expect(sum).toBeCloseTo(100);
     expect(
       await comparison
-        .locator(".movement-comparison>p")
+        .locator(".movement-metrics>p")
         .evaluateAll((nodes) =>
           nodes.every((el) => el.scrollWidth <= el.clientWidth + 1),
         ),
@@ -123,6 +123,7 @@ for (const width of [320, 650, 960, 1440])
       return a.top < b.bottom && a.bottom > b.top;
     });
     expect(aligned).toBe(true);
+    await page.locator(".balance-controls > summary").click();
     await page.locator(".movement-filter-panel > summary").click();
     expect(
       await page

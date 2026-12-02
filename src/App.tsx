@@ -30,7 +30,11 @@ import {
 } from "./bilancio";
 import { canonicalCategory } from "./category-labels";
 import CategoryConsolidation from "./CategoryConsolidation";
-import { movementCatalog, categoryHelp } from "./movement-catalog";
+import {
+  movementCatalog,
+  categoryHelp,
+  upgradeCategoryCatalog,
+} from "./movement-catalog";
 import {
   categoryOf,
   kindOf,
@@ -79,7 +83,7 @@ export default function App({
     cloudRestore()
       .then((s) => {
         if (active && s) {
-          setStore(s);
+          setStore(upgradeCategoryCatalog(s));
           setMode("personal");
         }
       })
@@ -201,7 +205,7 @@ export default function App({
       const loaded = await cloudRead();
       if (!loaded) throw Error("Archivio non trovato. Esci e accedi di nuovo.");
       cloudUseLoaded();
-      setStore(loaded);
+      setStore(upgradeCategoryCatalog(loaded));
       setDraft(undefined);
       setStatus("saved");
       setNotice("Dati riletti dal server.");
@@ -286,7 +290,7 @@ export default function App({
     );
   const catalog = [
     ...new Set([
-      ...movementCatalog(store.movements),
+      ...movementCatalog(store.movements, store.customCategories),
       ...(store.customCategories || []).map(canonicalCategory),
     ]),
   ].sort((a, b) => a.localeCompare(b, "it"));
@@ -360,7 +364,7 @@ export default function App({
                   cloudRestore()
                     .then((s) => {
                       if (s) {
-                        setStore(s);
+                        setStore(upgradeCategoryCatalog(s));
                         setMode("personal");
                         setAccessError("");
                       }
@@ -401,7 +405,7 @@ export default function App({
               initialNotice={authReturn}
               onCancel={() => setMode("welcome")}
               onReady={(s) => {
-                setStore(s);
+                setStore(upgradeCategoryCatalog(s));
                 setMode("personal");
                 setStatus("saved");
               }}
@@ -424,7 +428,7 @@ export default function App({
               ))}
             </nav>
           )}
-          <main className="bb-main">
+          <main className="bb-main" data-page={page}>
             {notice && (
               <div className="bb-notice" role="status">
                 <span>{notice}</span>
@@ -497,13 +501,13 @@ export default function App({
                           ? "I tuoi movimenti"
                           : "Conti e categorie"}
                     </h1>
-                    <p>
-                      {page === "Bilancio"
-                        ? "Grafici e confronti, sempre distinti dai saldi dei conti."
-                        : page === "Movimenti"
+                    {page !== "Bilancio" && (
+                      <p>
+                        {page === "Movimenti"
                           ? "Cerca, correggi e importa le operazioni."
                           : "Saldi iniziali, categorie e regole sotto il tuo controllo."}
-                    </p>
+                      </p>
+                    )}
                   </div>
                   <button
                     className="primary"
@@ -511,7 +515,7 @@ export default function App({
                     onClick={openMovement}
                   >
                     <Plus size={18} />
-                    Nuovo movimento
+                    <span>Nuovo movimento</span>
                   </button>
                 </div>
                 {!store.assets.length && (

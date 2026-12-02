@@ -1,4 +1,7 @@
-import { canonicalCategory } from "./category-labels";
+import {
+  canonicalCategory,
+  bankCategory as approvedBankCategory,
+} from "./category-labels";
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
 export const movementKinds = {
@@ -34,11 +37,11 @@ export function operationOf(m: Movement) {
 }
 export function categoryOf(m: Movement) {
   if (m.transferId || m.movementKind === "transfer") return "Trasferimenti";
-  return canonicalCategory(
-    m.category ||
-      m.bank?.category ||
+  if (m.category) return canonicalCategory(m.category);
+  return approvedBankCategory(
+    m.bank?.category ||
       m.description.match(/Categoria Fideuram: (.+)/)?.[1]?.trim() ||
-      "Da categorizzare",
+      "",
   );
 }
 export function kindOf(m: Movement): MovementKind {
@@ -109,7 +112,7 @@ export function suggestClassification(
       categoryOrigin: "history" as const,
     };
   return {
-    category: canonicalCategory(bankCategory || "Da categorizzare"),
+    category: approvedBankCategory(bankCategory),
     movementKind: automaticKind(amount, bankCategory),
     categoryOrigin: "bank" as const,
   };

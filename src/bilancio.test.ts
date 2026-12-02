@@ -85,7 +85,7 @@ it("rules scope by account and abstain on contradiction", () => {
       accountId: s.assets[0].id,
     },
   ];
-  expect(classify(s, movement).category).toBe("Salute");
+  expect(classify(s, movement).category).toBe("Salute e cura personale");
   s.rules.push({
     id: "r2",
     contains: "farmacia",

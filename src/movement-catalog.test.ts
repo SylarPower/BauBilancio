@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { movementCatalog } from "./movement-catalog";
-it("includes default categories and preserves unique bank/legacy/custom categories", () => {
+it("only defaults and explicitly registered custom categories enter menus", () => {
   const base = {
     id: "x",
     assetId: "test",
@@ -15,9 +15,9 @@ it("includes default categories and preserves unique bank/legacy/custom categori
     { ...base, id: "z", category: "Casa" },
   ];
   const copy = structuredClone(input),
-    catalog = movementCatalog(input);
+    catalog = movementCatalog(input, ["Categoria personalizzata"]);
   expect(catalog).toContain("Alimentari");
-  expect(catalog).toContain("Etichetta storica");
+  expect(catalog).not.toContain("Etichetta storica");
   expect(catalog).toContain("Categoria personalizzata");
   expect(catalog.filter((c) => c === "Casa e manutenzione")).toHaveLength(1);
   expect(input).toEqual(copy);
@@ -141,14 +141,14 @@ it("known aliases share one identity in menus and totals without mutating bank l
     category: "Viaggi e vacanze",
     movementKind: "expense" as const,
   };
-  expect(canonicalCategory("  VIAGGI E VACANZE ")).toBe("Viaggi");
+  expect(canonicalCategory("  VIAGGI E VACANZE ")).toBe("Viaggi e vacanze");
   expect(canonicalCategory("Tempo libero e varie")).toBe("Tempo libero");
   expect(
     movementCatalog([m, { ...m, id: "y", category: "Viaggi" }]).filter((c) =>
       c.startsWith("Viaggi"),
     ),
-  ).toEqual(["Viaggi"]);
-  expect(categoryOf(m)).toBe("Viaggi");
+  ).toEqual(["Viaggi e vacanze"]);
+  expect(categoryOf(m)).toBe("Viaggi e vacanze");
   expect(m.category).toBe("Viaggi e vacanze");
   expect(
     movementSummary([
@@ -175,7 +175,7 @@ it("transfer category excludes flows independently of income/expense direction, 
   expect(categoryOf(legacy)).toBe("Trasferimenti");
   const edited = editClassification(legacy, { category: "Viaggi" });
   expect(kindOf(edited)).toBe("expense");
-  expect(categoryOf(edited)).toBe("Viaggi");
+  expect(categoryOf(edited)).toBe("Viaggi e vacanze");
   const linked = editClassification(
     { ...legacy, transferId: "pair" },
     { category: "Viaggi", movementKind: "expense" },

@@ -4,11 +4,18 @@ export { canonicalCategories as defaultMovementCategories } from "./category-lab
 import {
   canonicalCategories as defaultMovementCategories,
   canonicalCategory,
+  bankCategory,
 } from "./category-labels";
-/** Preserve bank and legacy labels; opening the menu never reclassifies history. */
-export function movementCatalog(movements: Movement[]) {
+/** Only defaults and explicitly created categories populate selection menus. */
+export function movementCatalog(
+  _movements: Movement[],
+  customCategories: string[] = [],
+) {
   return [
-    ...new Set([...defaultMovementCategories, ...movements.map(categoryOf)]),
+    ...new Set([
+      ...defaultMovementCategories,
+      ...customCategories.map(canonicalCategory),
+    ]),
   ].sort((a, b) => a.localeCompare(b, "it"));
 }
 
@@ -61,18 +68,82 @@ export function consolidateCategory(
 export const categoryHelp = [
   [
     "Affitto",
-    "Canone di locazione pagato. Un affitto ricevuto è invece un’entrata: Affitti percepiti.",
+    "Canone di locazione pagato. I canoni ricevuti vanno in Affitti percepiti.",
+  ],
+  ["Mutuo", "Intera rata pagata, capitale e interessi: uscita di cassa."],
+  ["Alimentari", "Supermercato, alimentari e prodotti quotidiani per la casa."],
+  ["Ristoranti e bar", "Pasti fuori, bar e consegne a domicilio."],
+  [
+    "Casa e manutenzione",
+    "Condominio, riparazioni, mobili ed elettrodomestici.",
+  ],
+  ["Bollette e connessioni", "Energia, acqua, gas, telefono e internet."],
+  [
+    "Mobilità",
+    "Auto, carburante, mezzi pubblici, taxi, noleggi, pedaggi e parcheggi. Per una vacanza usa Viaggi e vacanze.",
   ],
   [
-    "Mutuo",
-    "Intera rata pagata, capitale e interessi: uscita di cassa, non trasferimento.",
+    "Salute e cura personale",
+    "Visite, farmaci, dentista, igiene e cura della persona.",
   ],
-  ["Casa e manutenzione", "Condominio, riparazioni e manutenzione."],
-  ["Utenze", "Luce, gas, acqua, telefono e internet."],
-  ["Tempo libero", "Cinema, eventi, hobby e intrattenimento."],
-  ["Altro", "Operazione riconosciuta che non rientra nelle altre categorie."],
+  ["Abbigliamento", "Vestiti, scarpe e accessori."],
+  [
+    "Tempo libero",
+    "Sport, palestra, cinema, hobby, giochi e servizi di intrattenimento.",
+  ],
+  ["Viaggi e vacanze", "Trasporto, soggiorno e attività durante una vacanza."],
+  ["Istruzione", "Scuola, università, corsi e materiale didattico."],
+  ["Animali", "Veterinario, alimentazione e accessori."],
+  [
+    "Assicurazioni",
+    "Polizze auto, casa e altre coperture. Non duplicare costi già inclusi nella rata del mutuo.",
+  ],
+  ["Imposte e tasse", "Tributi, bolli e altre imposte."],
+  ["Commissioni bancarie", "Costi del conto, delle carte e delle operazioni."],
+  ["Stipendi e pensioni", "Retribuzioni e pensioni ricevute."],
+  ["Affitti percepiti", "Canoni di locazione ricevuti."],
+  ["Interessi e dividendi", "Interessi e dividendi accreditati."],
+  [
+    "Altre entrate",
+    "Entrate non riconducibili alle precedenti, come compensi occasionali.",
+  ],
+  [
+    "Regali e donazioni",
+    "Regali ricevuti o effettuati; il tipo distingue Entrata e Uscita.",
+  ],
+  [
+    "Altri acquisti e servizi",
+    "Acquisti e servizi non riconducibili alle categorie specifiche.",
+  ],
+  [
+    "Trasferimenti",
+    "Passaggi tra propri conti: nei saldi, esclusi da entrate e uscite.",
+  ],
   [
     "Da categorizzare",
-    "Categoria ancora da assegnare; non significa necessariamente tipo Da verificare.",
+    "Categoria ancora da assegnare: il tipo continua a seguire il segno.",
   ],
 ];
+
+/** Approved catalogue replacement. No network writes on read; persisted with the next explicit save.
+ * Amounts, dates, balances, transfer links, signed/manual directions and raw bank metadata remain intact.
+ */
+export function upgradeCategoryCatalog(store: import("./model").Store) {
+  if (store.bilancioVersion !== 1 || store.categoryCatalogVersion === 2)
+    return store;
+  const next = structuredClone(store);
+  next.categoryCatalogVersion = 2;
+  next.customCategories = [];
+  next.movements = next.movements.map((m) => ({
+    ...m,
+    category:
+      m.transferId || m.movementKind === "transfer"
+        ? "Trasferimenti"
+        : bankCategory(m.category || m.bank?.category || ""),
+  }));
+  next.rules = (next.rules || []).flatMap((r) => {
+    const category = bankCategory(r.category);
+    return category === "Da categorizzare" ? [] : [{ ...r, category }];
+  });
+  return next;
+}

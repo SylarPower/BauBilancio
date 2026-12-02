@@ -58,12 +58,20 @@ for (const width of [320, 1440])
   }) => {
     await page.setViewportSize({ width, height: 950 });
     await start(page);
+    await expect(page.locator(".balance-controls")).not.toHaveAttribute(
+      "open",
+      "",
+    );
+    await expect(
+      page.getByRole("combobox", { name: "Periodo", exact: true }),
+    ).not.toBeVisible();
+    await page.locator(".balance-controls > summary").click();
     await expect(
       page.getByRole("combobox", { name: "Periodo", exact: true }),
     ).toHaveValue("month");
     await expect(page.locator(".movement-summary")).toContainText("200,00");
     await expect(page.locator(".movement-summary")).toContainText("20,00");
-    await expect(page.locator(".movement-comparison")).toContainText("100%");
+    await expect(page.locator(".movement-summary")).toContainText("100%");
     await page
       .getByRole("combobox", { name: "Periodo", exact: true })
       .selectOption("previous-month");
@@ -73,7 +81,7 @@ for (const width of [320, 1440])
       .selectOption("custom");
     await page.getByLabel("Inizio confronto").fill("2026-01-01");
     await page.getByLabel("Fine confronto").fill("2026-01-31");
-    await expect(page.locator(".movement-comparison")).toContainText("1000,00");
+    await expect(page.locator(".movement-summary")).toContainText("-90%");
     expect(await page.locator("body").innerText()).not.toMatch(
       /firebase|firestore|localstorage|sessionstorage/i,
     );
@@ -86,4 +94,59 @@ for (const width of [320, 1440])
       path: `test-results/simple-${width}.png`,
       fullPage: true,
     });
+  });
+
+for (const width of [320, 1440])
+  test(`data first, inline comparisons and centered signs ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    await start(page);
+    const summary = page.locator(".movement-summary"),
+      chart = page.locator(".overview-chart");
+    await expect(page.locator(".balance-controls")).not.toHaveAttribute(
+      "open",
+      "",
+    );
+    await expect(summary.getByLabel("Variazione entrate")).toHaveText("+100%");
+    await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
+    await expect(summary.getByLabel("Variazione differenza")).toHaveText(
+      "+100%",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Rispetto al periodo precedente" }),
+    ).toHaveCount(0);
+    expect(
+      await summary.evaluate((el) => el.getBoundingClientRect().top),
+    ).toBeLessThan(380);
+    expect(
+      await chart.evaluate((el) => el.getBoundingClientRect().top),
+    ).toBeLessThan(800);
+    const signs = await summary
+      .locator(".metric-label b")
+      .evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const box = el.getBoundingClientRect(),
+            range = document.createRange();
+          range.selectNodeContents(el);
+          const glyph = range.getBoundingClientRect();
+          return (
+            box.width === 25 &&
+            box.height === 25 &&
+            Math.abs((glyph.left + glyph.right - box.left - box.right) / 2) <
+              1 &&
+            glyph.top >= box.top - 1 &&
+            glyph.bottom <= box.bottom + 1
+          );
+        }),
+      );
+    expect(signs).toEqual([true, true]);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: `test-results/data-first-${width}.png`,
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Nascondi importi" }).click();
+    await expect(summary).not.toContainText("100%");
+    await expect(summary.getByLabel("Variazione entrate")).toHaveText("•••%");
   });
