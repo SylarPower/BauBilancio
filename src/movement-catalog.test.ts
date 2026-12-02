@@ -19,7 +19,7 @@ it("only defaults and explicitly registered custom categories enter menus", () =
   expect(catalog).toContain("Alimentari");
   expect(catalog).not.toContain("Etichetta storica");
   expect(catalog).toContain("Categoria personalizzata");
-  expect(catalog.filter((c) => c === "Casa e manutenzione")).toHaveLength(1);
+  expect(catalog.filter((c) => c === "Casa")).toHaveLength(1);
   expect(input).toEqual(copy);
 });
 
@@ -32,14 +32,14 @@ import { signExplanation, movementSummary } from "./movement-categories";
 it("separates rent mortgage and maintenance without discarding historical labels", () => {
   expect(defaultMovementCategories).toEqual(
     expect.arrayContaining([
-      "Affitto",
-      "Mutuo",
-      "Casa e manutenzione",
-      "Affitti percepiti",
+      "Affitto o mutuo",
+      "Affitto o mutuo",
+      "Casa",
+      "Interessi, dividendi e affitti ricevuti",
       "Tempo libero",
     ]),
   );
-  expect(defaultMovementCategories).not.toContain("Casa");
+  expect(defaultMovementCategories).not.toContain("Casa e manutenzione");
   expect(defaultMovementCategories).not.toContain("Svago storico");
 });
 it("explicit consolidation preserves raw bank metadata, signs and untouched records and updates rules", () => {
@@ -72,7 +72,7 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
       amount: "-15",
       currency: "EUR",
       description: "Altro sintetico",
-      category: "Mutuo",
+      category: "Affitto o mutuo",
       movementKind: "expense",
     },
   ];
@@ -99,7 +99,7 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
   expect(next.movements[1]).toEqual(s.movements[1]);
   expect(next.rules?.[0].category).toBe("Tempo libero");
   expect(next.customCategories).not.toContain("Svago storico");
-  expect(() => consolidateCategory(s, "Mutuo", "Mutuo")).toThrow();
+  expect(() => consolidateCategory(s, "Affitto o mutuo", "Affitto o mutuo")).toThrow();
 });
 it("opposite signs are explained as reversals and net totals remain correct", () => {
   expect(signExplanation("expense", "25")).toContain("Rimborso");
@@ -138,18 +138,18 @@ it("known aliases share one identity in menus and totals without mutating bank l
     amount: "-25",
     currency: "EUR",
     description: "Test",
-    category: "Viaggi e vacanze",
+    category: "Viaggi",
     movementKind: "expense" as const,
   };
-  expect(canonicalCategory("  VIAGGI E VACANZE ")).toBe("Viaggi e vacanze");
+  expect(canonicalCategory("  VIAGGI E VACANZE ")).toBe("Viaggi");
   expect(canonicalCategory("Tempo libero e varie")).toBe("Tempo libero");
   expect(
     movementCatalog([m, { ...m, id: "y", category: "Viaggi" }]).filter((c) =>
       c.startsWith("Viaggi"),
     ),
-  ).toEqual(["Viaggi e vacanze"]);
-  expect(categoryOf(m)).toBe("Viaggi e vacanze");
-  expect(m.category).toBe("Viaggi e vacanze");
+  ).toEqual(["Viaggi"]);
+  expect(categoryOf(m)).toBe("Viaggi");
+  expect(m.category).toBe("Viaggi");
   expect(
     movementSummary([
       m,
@@ -175,7 +175,7 @@ it("transfer category excludes flows independently of income/expense direction, 
   expect(categoryOf(legacy)).toBe("Trasferimenti");
   const edited = editClassification(legacy, { category: "Viaggi" });
   expect(kindOf(edited)).toBe("expense");
-  expect(categoryOf(edited)).toBe("Viaggi e vacanze");
+  expect(categoryOf(edited)).toBe("Viaggi");
   const linked = editClassification(
     { ...legacy, transferId: "pair" },
     { category: "Viaggi", movementKind: "expense" },

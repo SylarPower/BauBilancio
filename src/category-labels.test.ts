@@ -55,20 +55,13 @@ it("never recreates bank aliases or ambiguous categories in menus", () => {
     "Auto",
     "MOBILITÀ",
   ])
-    expect(bankCategory(label)).toBe("Mobilità");
-  for (const label of [
-    "Shopping",
-    "Famiglia",
-    "Abbonamenti",
-    "Rimborsi",
-    "Imposte e commissioni",
-    "Qualcosa di nuovo",
-  ])
+    expect(bankCategory(label)).toBe("Trasporti");
+  for (const label of ["Famiglia", "Rimborsi", "Qualcosa di nuovo"])
     expect(bankCategory(label)).toBe("Da categorizzare");
   expect(new Set(canonicalCategories).size).toBe(canonicalCategories.length);
-  expect(movementCatalog([])).toHaveLength(24);
+  expect(movementCatalog([])).toHaveLength(19);
   expect(
-    movementCatalog([], ["Trasporti", "Auto"]).filter((c) => c === "Mobilità"),
+    movementCatalog([], ["Trasporti", "Auto"]).filter((c) => c === "Trasporti"),
   ).toHaveLength(1);
 });
 it("upgrades only legacy catalogues without changing financial data or linked directions", () => {
@@ -99,11 +92,79 @@ it("upgrades only legacy catalogues without changing financial data or linked di
   expect(next.assets).toEqual(store.assets);
   expect(next.movements[0]).toEqual({
     ...store.movements[0],
-    category: "Mobilità",
+    category: "Trasporti",
   });
-  expect(next.rules).toEqual([{ ...store.rules[0], category: "Mobilità" }]);
+  expect(next.rules).toEqual([{ ...store.rules[0], category: "Trasporti" }]);
   expect(next.customCategories).toEqual([]);
-  expect(next.categoryCatalogVersion).toBe(2);
+  expect(next.categoryCatalogVersion).toBe(3);
   next.customCategories = ["Scelta esplicita nuova"];
+  expect(upgradeCategoryCatalog(next)).toBe(next);
+});
+
+it("approved compact catalogue maps all retired labels and keeps investment/rental income separate", () => {
+  const aliases: Record<string, string> = {
+    Affitto: "Affitto o mutuo",
+    Mutuo: "Affitto o mutuo",
+    Abbigliamento: "Shopping",
+    "Altri acquisti e servizi": "Altre uscite",
+    "Bollette e connessioni": "Bollette e abbonamenti",
+    Mobilità: "Trasporti",
+    "Casa e manutenzione": "Casa",
+    "Salute e cura personale": "Salute",
+    "Viaggi e vacanze": "Viaggi",
+    "Imposte e tasse": "Tasse e commissioni",
+    "Commissioni bancarie": "Tasse e commissioni",
+    Assicurazioni: "Altre uscite",
+    "Affitti percepiti": "Interessi, dividendi e affitti ricevuti",
+    "Interessi e dividendi": "Interessi, dividendi e affitti ricevuti",
+  };
+  for (const [from, to] of Object.entries(aliases))
+    expect(bankCategory(from)).toBe(to);
+  expect(bankCategory("Regali e donazioni", "10")).toBe("Altre entrate");
+  expect(bankCategory("Regali e donazioni", "-10")).toBe("Altre uscite");
+  expect(canonicalCategories).toEqual(
+    [...canonicalCategories].sort((a, b) => a.localeCompare(b, "it")),
+  );
+});
+it("upgrades v2 categories once without altering amounts, directions, account balances or bank labels", () => {
+  const s = emptyBilancio();
+  s.categoryCatalogVersion = 2;
+  s.movements = [
+    {
+      id: "a",
+      assetId: "x",
+      date: "2026-01-02",
+      currency: "EUR",
+      description: "Test",
+      amount: "10",
+      movementKind: "expense",
+      category: "Regali e donazioni",
+      categoryOrigin: "manual",
+    },
+    {
+      id: "b",
+      assetId: "x",
+      date: "2026-01-02",
+      currency: "EUR",
+      description: "Test",
+      amount: "100",
+      movementKind: "income",
+      category: "Affitti percepiti",
+    },
+  ];
+  s.rules = [{ id: "r", contains: "Test", category: "Mutuo", kind: "expense" }];
+  s.customCategories = ["Affitto", "Mutuo", "Scelta personale"];
+  const copy = structuredClone(s),
+    next = upgradeCategoryCatalog(s);
+  expect(s).toEqual(copy);
+  expect(next.movements[0]).toEqual({
+    ...s.movements[0],
+    category: "Altre uscite",
+  });
+  expect(next.movements[1].category).toBe(
+    "Interessi, dividendi e affitti ricevuti",
+  );
+  expect(next.rules?.[0].category).toBe("Affitto o mutuo");
+  expect(next.customCategories).toEqual(["Scelta personale"]);
   expect(upgradeCategoryCatalog(next)).toBe(next);
 });

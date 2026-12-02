@@ -163,7 +163,7 @@ test("rules require historical preview and preserve manual categories", async ({
   await page.getByLabel("Descrizione contiene").fill("farmacia");
   await page
     .getByLabel("Categoria della regola")
-    .selectOption("Salute e cura personale");
+    .selectOption("Salute");
   await page.getByLabel("Tipo della regola").selectOption("expense");
   await page
     .getByRole("heading", { name: "Regole automatiche" })

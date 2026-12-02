@@ -50,12 +50,12 @@ test("classification draft does not write until floating save; survives navigati
     .locator(".movement-row")
     .first()
     .getByLabel("Categoria del movimento")
-    .selectOption("Mutuo");
+    .selectOption("Affitto o mutuo");
   await page
     .locator(".movement-row")
     .nth(1)
     .getByLabel("Categoria del movimento")
-    .selectOption("Affitto");
+    .selectOption("Affitto o mutuo");
   expect(cloud.writes).toBe(writes);
   await expect(page.locator(".bb-save-state")).toContainText(
     "Modifiche da salvare",
@@ -74,7 +74,7 @@ test("classification draft does not write until floating save; survives navigati
   expect(cloud.writes).toBe(writes + 1);
   expect(
     cloud.document?.movements.filter(
-      (m) => m.category === "Affitto" || m.category === "Mutuo",
+      (m) => m.category === "Affitto o mutuo" || m.category === "Affitto o mutuo",
     ),
   ).toHaveLength(2);
 });
@@ -86,7 +86,7 @@ test("failed save retains draft; explicit discard and reload recover", async ({
     .locator(".movement-row")
     .first()
     .getByLabel("Categoria del movimento")
-    .selectOption("Mutuo");
+    .selectOption("Affitto o mutuo");
   cloud.fail = true;
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
@@ -148,7 +148,7 @@ test("floating save stays inside mobile viewport and discard is explicit", async
     .locator(".movement-row")
     .first()
     .getByLabel("Categoria del movimento")
-    .selectOption("Mutuo");
+    .selectOption("Affitto o mutuo");
   const rect = await page.locator(".draft-save-bar").boundingBox();
   expect(
     rect &&
@@ -187,7 +187,7 @@ test("transfer is a category, direction types use Uscita and legacy trip labels 
   ).toHaveLength(1);
   await row
     .getByLabel("Categoria del movimento")
-    .selectOption("Viaggi e vacanze");
+    .selectOption("Viaggi");
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();

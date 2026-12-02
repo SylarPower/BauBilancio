@@ -85,7 +85,7 @@ it("rules scope by account and abstain on contradiction", () => {
       accountId: s.assets[0].id,
     },
   ];
-  expect(classify(s, movement).category).toBe("Salute e cura personale");
+  expect(classify(s, movement).category).toBe("Salute");
   s.rules.push({
     id: "r2",
     contains: "farmacia",
@@ -180,6 +180,6 @@ it("rules also classify new imported rows without changing amount or balance bas
   ];
   const p = await previewFideuram([row], "TEST", s.assets[0].id, s);
   const next = applyFideuram(s, p, s.assets[0].id, "merge", false, "test");
-  expect(next.movements[0].category).toBe("Casa e manutenzione");
+  expect(next.movements[0].category).toBe("Casa");
   expect(next.assets).toEqual(s.assets);
 });

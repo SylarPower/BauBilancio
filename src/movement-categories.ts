@@ -37,11 +37,24 @@ export function operationOf(m: Movement) {
 export function categoryOf(m: Movement) {
   if (m.transferId || m.movementKind === "transfer") return "Trasferimenti";
   if (m.movementKind === "review") return "Da categorizzare";
-  if (m.category) return canonicalCategory(m.category);
+  if (m.category)
+    return canonicalCategory(
+      m.category,
+      m.movementKind === "expense"
+        ? "-1"
+        : m.movementKind === "income"
+          ? "1"
+          : m.amount,
+    );
   return approvedBankCategory(
     m.bank?.category ||
       m.description.match(/Categoria Fideuram: (.+)/)?.[1]?.trim() ||
       "",
+    m.movementKind === "expense"
+      ? "-1"
+      : m.movementKind === "income"
+        ? "1"
+        : m.amount,
   );
 }
 export function kindOf(m: Movement): MovementKind {
@@ -112,7 +125,7 @@ export function suggestClassification(
       categoryOrigin: "history" as const,
     };
   return {
-    category: approvedBankCategory(bankCategory),
+    category: approvedBankCategory(bankCategory, amount),
     movementKind: automaticKind(amount, bankCategory),
     categoryOrigin: "bank" as const,
   };

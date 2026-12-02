@@ -291,7 +291,7 @@ export default function App({
   const catalog = [
     ...new Set([
       ...movementCatalog(store.movements, store.customCategories),
-      ...(store.customCategories || []).map(canonicalCategory),
+      ...(store.customCategories || []).map((c) => canonicalCategory(c)),
     ]),
   ].sort((a, b) => a.localeCompare(b, "it"));
   return (
@@ -669,8 +669,8 @@ export default function App({
                             commit({
                               ...store,
                               customCategories: [
-                                ...(store.customCategories || []).map(
-                                  canonicalCategory,
+                                ...(store.customCategories || []).map((c) =>
+                                  canonicalCategory(c),
                                 ),
                                 c,
                               ],

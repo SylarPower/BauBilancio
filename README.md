@@ -101,3 +101,8 @@ Bilancio si apre sul mese precedente completo e lo confronta con il mese complet
 
 ### Selezione categorie nei grafici
 La ripartizione mantiene tutte le categorie del periodo (e gli altri filtri), anche durante il dettaglio di una categoria. La selezione evidenzia la voce, filtra riepilogo/andamento/confronto e mostra il comando Tutte le categorie; un secondo clic sulla stessa voce annulla la selezione. Nessun salto né apertura automatica dei filtri. Regressioni verificate su 320 e 1440 px con tabella del grafico e ripristino dei totali; nessuna scrittura online. Ulteriore revisione dei nomi/accorpamenti categorie ancora in attesa di conferma.
+
+### Catalogo sintetico confermato (versione 3)
+19 voci alfabetiche, comprese le due di servizio. Interessi, dividendi e affitti ricevuti resta una categoria autonoma, non confluisce in Altre entrate. Affitto/Mutuo → Affitto o mutuo; Abbigliamento → Shopping; Altri acquisti e servizi/Assicurazioni → Altre uscite; Bollette e connessioni/Abbonamenti → Bollette e abbonamenti; Mobilità → Trasporti; Casa e manutenzione → Casa; Salute e cura personale → Salute; Viaggi e vacanze → Viaggi; imposte e commissioni → Tasse e commissioni. Regali ricevuti → Altre entrate, effettuati → Altre uscite, mantenendo i tipi manuali di rimborso.
+
+Migrazione v2→v3 di categorie, regole e categorie personalizzate equivalenti: preserva dati finanziari e categorie personalizzate effettive. Nessuna scrittura all’accesso; persistenza su salvataggio esplicito. Schema retrocompatibile con v2. Test 117 unitari, suite browser completa con 63 pass e 1 asserzione di testo obsoleta aggiornata/rieseguita; smoke Pages separato. Servizio simulato nei browser, nessuna verifica reale del backend.

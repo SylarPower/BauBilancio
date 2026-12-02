@@ -1,29 +1,24 @@
 /** Approved, intentionally non-overlapping personal cash-flow catalogue. */
 export const canonicalCategories = [
-  "Da categorizzare",
+  "Affitto o mutuo",
   "Alimentari",
-  "Ristoranti e bar",
-  "Affitto",
-  "Mutuo",
-  "Casa e manutenzione",
-  "Bollette e connessioni",
-  "Mobilità",
-  "Salute e cura personale",
-  "Abbigliamento",
-  "Tempo libero",
-  "Viaggi e vacanze",
-  "Istruzione",
-  "Animali",
-  "Assicurazioni",
-  "Imposte e tasse",
-  "Commissioni bancarie",
-  "Stipendi e pensioni",
-  "Affitti percepiti",
-  "Interessi e dividendi",
   "Altre entrate",
-  "Regali e donazioni",
-  "Altri acquisti e servizi",
+  "Altre uscite",
+  "Animali",
+  "Bollette e abbonamenti",
+  "Casa",
+  "Da categorizzare",
+  "Interessi, dividendi e affitti ricevuti",
+  "Istruzione",
+  "Ristoranti e bar",
+  "Salute",
+  "Shopping",
+  "Stipendi e pensioni",
+  "Tasse e commissioni",
+  "Tempo libero",
   "Trasferimenti",
+  "Trasporti",
+  "Viaggi",
 ];
 const key = (s: string) =>
   s
@@ -33,8 +28,10 @@ const key = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 const aliases: Record<string, string> = {
-  viaggi: "Viaggi e vacanze",
-  "viaggi vacanze": "Viaggi e vacanze",
+  affitto: "Affitto o mutuo",
+  mutuo: "Affitto o mutuo",
+  "viaggi e vacanze": "Viaggi",
+  "viaggi vacanze": "Viaggi",
   "tempo libero e varie": "Tempo libero",
   "tempo libero varie": "Tempo libero",
   "tempo libero e vari": "Tempo libero",
@@ -42,18 +39,27 @@ const aliases: Record<string, string> = {
   "stipendi e pensione": "Stipendi e pensioni",
   "stipendio e pensioni": "Stipendi e pensioni",
   "stipendi pensioni": "Stipendi e pensioni",
-  casa: "Casa e manutenzione",
-  utenze: "Bollette e connessioni",
-  trasporti: "Mobilità",
-  "trasporti noleggi taxi e parcheggi": "Mobilità",
-  auto: "Mobilità",
-  salute: "Salute e cura personale",
-  regali: "Regali e donazioni",
-  // Shopping, Famiglia, Abbonamenti, Rimborsi, Altro and mixed tax/fee labels
-  // are ambiguous: do not invent a final category from those bank descriptions.
+  "casa e manutenzione": "Casa",
+  utenze: "Bollette e abbonamenti",
+  "bollette e connessioni": "Bollette e abbonamenti",
+  abbonamenti: "Bollette e abbonamenti",
+  mobilita: "Trasporti",
+  "trasporti noleggi taxi e parcheggi": "Trasporti",
+  auto: "Trasporti",
+  "salute e cura personale": "Salute",
+  abbigliamento: "Shopping",
+  "imposte e tasse": "Tasse e commissioni",
+  "imposte e commissioni": "Tasse e commissioni",
+  "commissioni bancarie": "Tasse e commissioni",
+  assicurazioni: "Altre uscite",
+  "altri acquisti e servizi": "Altre uscite",
+  "interessi e dividendi": "Interessi, dividendi e affitti ricevuti",
+  "affitti percepiti": "Interessi, dividendi e affitti ricevuti",
 };
 /** Canonical identity for explicit user categories; unknown names are preserved. */
-export function canonicalCategory(value: string) {
+export function canonicalCategory(value: string, amount?: string) {
+  if (["regali", "regali e donazioni"].includes(key(value)))
+    return amount && Number(amount) > 0 ? "Altre entrate" : "Altre uscite";
   const name = value.trim().replace(/\s+/g, " ");
   return (
     Object.entries(aliases).find(([label]) => key(label) === key(name))?.[1] ||
@@ -63,7 +69,7 @@ export function canonicalCategory(value: string) {
   );
 }
 /** Bank labels never expand the catalogue, even when a file supplies a new label. */
-export function bankCategory(value: string) {
-  const category = canonicalCategory(value);
+export function bankCategory(value: string, amount?: string) {
+  const category = canonicalCategory(value, amount);
   return canonicalCategories.includes(category) ? category : "Da categorizzare";
 }
