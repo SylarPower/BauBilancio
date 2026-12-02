@@ -53,11 +53,7 @@ export default function MovementInsights({
         <div className="category-insight-body">
           <section>
             <div className="insight-heading">
-              <h3>
-                {selectedCategory
-                  ? "Categoria selezionata"
-                  : "Tutte le categorie del periodo"}
-              </h3>
+              <h3>Tutte le categorie del periodo</h3>
               <div
                 className="insight-switch"
                 role="group"
@@ -130,7 +126,12 @@ export default function MovementInsights({
                           r="60"
                           fill="none"
                           stroke={palette[i % palette.length]}
-                          strokeWidth="24"
+                          className="category-slice"
+                          data-selected={selectedCategory === c}
+                          opacity={
+                            selectedCategory && selectedCategory !== c ? 0.3 : 1
+                          }
+                          strokeWidth={selectedCategory === c ? 30 : 24}
                           pathLength="100"
                           strokeDasharray={`${pct} ${100 - pct}`}
                           strokeDashoffset={-start}

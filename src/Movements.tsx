@@ -538,9 +538,7 @@ export default function Movements({
             </div>
             <div className="movement-metrics">
               <p>
-                <span className="metric-label">
-                  <b aria-hidden="true">+</b> Entrate
-                </span>
+                <span className="metric-label">Entrate</span>
                 <strong className="movement-total">
                   {signed(summary.income)}
                 </strong>
@@ -554,9 +552,7 @@ export default function Movements({
                 )}
               </p>
               <p>
-                <span className="metric-label">
-                  <b aria-hidden="true">−</b> Uscite
-                </span>
+                <span className="metric-label">Uscite</span>
                 <strong className="movement-total">
                   {signed(summary.expense.neg())}
                 </strong>
@@ -617,7 +613,7 @@ export default function Movements({
           />
 
           <MovementInsights
-            movements={filtered}
+            movements={periodMovements}
             selectedCategory={category}
             hidden={hidden}
             currency={currency}

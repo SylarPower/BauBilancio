@@ -1323,3 +1323,42 @@ textarea {
     font-size: 12px;
   }
 }
+/* A stable distribution with a highlighted selection, never a collapsed ring. */
+.category-slice {
+  transition:
+    opacity 140ms ease,
+    stroke-width 140ms ease;
+}
+.overview-plot-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-block: 18px;
+}
+.overview-chart .overview-svg {
+  margin: 0;
+  overflow: visible;
+}
+.overview-chart .overview-svg text {
+  font-size: 12px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.overview-chart .overview-svg .axis-unit {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.overview-chart .overview-svg.single-period {
+  max-width: 560px;
+  min-width: 280px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-slice {
+    transition: none;
+  }
+}
+.overview-chart .overview-svg.single-period text {
+  font-size: 15px;
+}
+.overview-chart .overview-svg.single-period .axis-unit {
+  font-size: 11px;
+}

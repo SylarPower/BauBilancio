@@ -34,12 +34,45 @@ export default function OverviewChart({
     v.income.toNumber(),
     v.expense.neg().toNumber(),
   ]);
-  const hi = Math.max(0, ...values) || 1,
-    lo = Math.min(0, ...values),
-    span = hi - lo;
-  const y = (v: number) => 32 + ((hi - v) / span) * 208,
-    x = (i: number) =>
-      shown.length === 1 ? 200 : 88 + i * (648 / Math.max(1, shown.length - 1));
+  // Rounded, evenly spaced ticks shared by positive/negative flows.
+  const rawMax = Math.max(0, ...values),
+    rawMin = Math.min(0, ...values);
+  const rough = (rawMax - rawMin || 1) / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step =
+    ([1, 2, 2.5, 5, 10].find((n) => n * power >= rough) ?? 10) * power;
+  const hi = Math.ceil(rawMax / step) * step || (rawMin === 0 ? step : 0),
+    lo = Math.floor(rawMin / step) * step;
+  const ticks = Array.from(
+    { length: Math.round((hi - lo) / step) + 1 },
+    (_, i) => lo + i * step,
+  );
+  const width = shown.length === 1 ? 360 : Math.max(640, shown.length * 48);
+  const left = shown.length === 1 ? 58 : 76,
+    right = width - 28,
+    top = 32,
+    bottom = 244;
+  const y = (v: number) => top + ((hi - v) / (hi - lo)) * (bottom - top);
+  const x = (i: number) =>
+    shown.length === 1
+      ? (left + right) / 2
+      : left + 18 + i * ((right - left - 36) / Math.max(1, shown.length - 1));
+  const tickFmt = (v: number) =>
+    new Intl.NumberFormat("it-IT", {
+      notation: "compact",
+      maximumFractionDigits: 2,
+    }).format(v);
+  const dateLabel = (date: string) =>
+    period === "year"
+      ? date
+      : new Intl.DateTimeFormat(
+          "it-IT",
+          period === "month"
+            ? { month: "short", year: "2-digit" }
+            : { day: "numeric", month: "short" },
+        ).format(
+          new Date(date + (period === "month" ? "-01" : "") + "T12:00:00"),
+        );
   const fmt = (v: Decimal) =>
     hidden
       ? "••••••"
@@ -77,75 +110,51 @@ export default function OverviewChart({
             <span>+ Entrate</span>
             <span>− Uscite</span>
           </div>
-          <svg
-            className={`monthly-chart overview-svg ${shown.length === 1 ? "single-period" : ""}`}
-            viewBox={`0 0 ${shown.length === 1 ? 400 : 800} 290`}
-            role="img"
-            aria-label="Andamento generale di entrate e uscite nette"
+          <div
+            className="overview-plot-scroll"
+            role="region"
+            aria-label="Grafico dei flussi, scorribile orizzontalmente"
+            tabIndex={0}
           >
-            {shown.length > 1 && (
-              <text x="4" y="23" fill="var(--muted)" fontSize="14">
-                {new Intl.NumberFormat("it-IT", {
-                  notation: "compact",
-                  maximumFractionDigits: 1,
-                }).format(hi)}{" "}
+            <svg
+              style={{ minWidth: shown.length === 1 ? undefined : width }}
+              className={`monthly-chart overview-svg ${shown.length === 1 ? "single-period" : ""}`}
+              viewBox={`0 0 ${width} 290`}
+              role="img"
+              aria-label="Andamento generale di entrate e uscite nette"
+            >
+              <text x={left - 12} y="16" textAnchor="end" className="axis-unit">
                 {currency}
               </text>
-            )}
-            {shown.length > 1 && lo < 0 && (
-              <text x="4" y="257" fill="var(--muted)" fontSize="14">
-                {new Intl.NumberFormat("it-IT", {
-                  notation: "compact",
-                  maximumFractionDigits: 1,
-                }).format(lo)}
-              </text>
-            )}
-            <line
-              x1="64"
-              x2={shown.length === 1 ? 368 : 736}
-              y1={y(0)}
-              y2={y(0)}
-              stroke="var(--border)"
-            />
-            <text x="10" y={y(0) - 8} fill="var(--muted)" fontSize="12">
-              0
-            </text>
-            {(["income", "expense"] as const).map((key, j) => (
-              <g key={key}>
-                {shown.length === 1 && (
-                  <>
-                    <rect
-                      x={j ? 224 : 104}
-                      y={Math.min(
-                        y(0),
-                        y(
-                          (key === "expense"
-                            ? shown[0][1][key].neg()
-                            : shown[0][1][key]
-                          ).toNumber(),
-                        ),
-                      )}
-                      width="72"
-                      height={Math.max(
-                        1,
-                        Math.abs(
-                          y(0) -
-                            y(
-                              (key === "expense"
-                                ? shown[0][1][key].neg()
-                                : shown[0][1][key]
-                              ).toNumber(),
-                            ),
-                        ),
-                      )}
-                      rx="6"
-                      fill={j ? "var(--negative)" : "var(--positive)"}
-                    />
-                    <text
-                      x={j ? 260 : 140}
-                      y={Math.max(
-                        18,
-                        Math.min(
+              {ticks.map((t) => (
+                <g key={t} className="axis-tick">
+                  <line
+                    x1={left}
+                    x2={right}
+                    y1={y(t)}
+                    y2={y(t)}
+                    stroke={t === 0 ? "var(--muted)" : "var(--border)"}
+                    strokeDasharray={t === 0 ? undefined : "3 5"}
+                  />
+                  <text x={left - 12} y={y(t) + 4} textAnchor="end">
+                    {tickFmt(t)}
+                  </text>
+                </g>
+              ))}
+              <line
+                x1={left}
+                x2={left}
+                y1={top}
+                y2={bottom}
+                stroke="var(--border)"
+              />
+              {(["income", "expense"] as const).map((key, j) => (
+                <g key={key}>
+                  {shown.length === 1 && (
+                    <>
+                      <rect
+                        x={x(0) + (j ? 24 : -80)}
+                        y={Math.min(
                           y(0),
                           y(
                             (key === "expense"
@@ -153,68 +162,101 @@ export default function OverviewChart({
                               : shown[0][1][key]
                             ).toNumber(),
                           ),
-                        ) - 10,
-                      )}
-                      textAnchor="middle"
-                      fill="var(--text)"
-                      fontSize="16"
-                    >
-                      {fmt(
-                        key === "expense"
-                          ? shown[0][1][key].neg()
-                          : shown[0][1][key],
-                      )}
-                    </text>
-                  </>
-                )}
+                        )}
+                        width="56"
+                        height={Math.max(
+                          1,
+                          Math.abs(
+                            y(0) -
+                              y(
+                                (key === "expense"
+                                  ? shown[0][1][key].neg()
+                                  : shown[0][1][key]
+                                ).toNumber(),
+                              ),
+                          ),
+                        )}
+                        rx="6"
+                        fill={j ? "var(--negative)" : "var(--positive)"}
+                      />
+                      <text
+                        x={x(0) + (j ? 52 : -52)}
+                        y={Math.max(
+                          18,
+                          Math.min(
+                            y(0),
+                            y(
+                              (key === "expense"
+                                ? shown[0][1][key].neg()
+                                : shown[0][1][key]
+                              ).toNumber(),
+                            ),
+                          ) - 10,
+                        )}
+                        textAnchor="middle"
+                        fill="var(--text)"
+                        fontSize="12"
+                      >
+                        {fmt(
+                          key === "expense"
+                            ? shown[0][1][key].neg()
+                            : shown[0][1][key],
+                        )}
+                      </text>
+                    </>
+                  )}
 
-                <polyline
-                  fill="none"
-                  stroke={j ? "var(--negative)" : "var(--positive)"}
-                  strokeWidth="3"
-                  points={shown
-                    .map(
-                      ([, v], i) =>
-                        `${x(i)},${y((key === "expense" ? v[key].neg() : v[key]).toNumber())}`,
-                    )
-                    .join(" ")}
-                />
-                {shown.length > 1 &&
-                  shown.map(([date, v], i) => (
-                    <circle
-                      key={date}
-                      cx={x(i)}
-                      cy={y(
-                        (key === "expense" ? v[key].neg() : v[key]).toNumber(),
-                      )}
-                      r="4"
-                      fill={j ? "var(--negative)" : "var(--positive)"}
-                    >
-                      <title>
-                        {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
-                        {fmt(key === "expense" ? v[key].neg() : v[key])}
-                      </title>
-                    </circle>
-                  ))}
-              </g>
-            ))}
-            {shown.map(([date], i) =>
-              i === 0 ||
-              i === shown.length - 1 ||
-              i % Math.max(1, Math.ceil(shown.length / 5)) === 0 ? (
-                <text
-                  key={date}
-                  x={x(i)}
-                  y="276"
-                  textAnchor="middle"
-                  fill="var(--muted)"
-                  fontSize="12"
-                >
-                  {date}
-                </text>
-              ) : null,
-            )}
-          </svg>
+                  <polyline
+                    fill="none"
+                    stroke={j ? "var(--negative)" : "var(--positive)"}
+                    strokeWidth="3"
+                    points={shown
+                      .map(
+                        ([, v], i) =>
+                          `${x(i)},${y((key === "expense" ? v[key].neg() : v[key]).toNumber())}`,
+                      )
+                      .join(" ")}
+                  />
+                  {shown.length > 1 &&
+                    shown.map(([date, v], i) => (
+                      <circle
+                        key={date}
+                        cx={x(i)}
+                        cy={y(
+                          (key === "expense"
+                            ? v[key].neg()
+                            : v[key]
+                          ).toNumber(),
+                        )}
+                        r="4"
+                        fill={j ? "var(--negative)" : "var(--positive)"}
+                      >
+                        <title>
+                          {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
+                          {fmt(key === "expense" ? v[key].neg() : v[key])}
+                        </title>
+                      </circle>
+                    ))}
+                </g>
+              ))}
+              {shown.map(([date], i) =>
+                i === 0 ||
+                i === shown.length - 1 ||
+                i % Math.max(1, Math.ceil(shown.length / 5)) === 0 ? (
+                  <text
+                    key={date}
+                    x={x(i)}
+                    y="276"
+                    textAnchor="middle"
+                    fill="var(--muted)"
+                    fontSize="12"
+                  >
+                    {dateLabel(date)}
+                  </text>
+                ) : null,
+              )}
+            </svg>
+          </div>
           {all.length > 36 && (
             <p className="field-note">
               Ultimi 36 periodi · tutti i valori nella tabella.
