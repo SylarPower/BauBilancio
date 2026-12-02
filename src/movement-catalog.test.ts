@@ -19,7 +19,7 @@ it("includes default categories and preserves unique bank/legacy/custom categori
   expect(catalog).toContain("Alimentari");
   expect(catalog).toContain("Etichetta storica");
   expect(catalog).toContain("Categoria personalizzata");
-  expect(catalog.filter((c) => c === "Casa")).toHaveLength(1);
+  expect(catalog.filter((c) => c === "Casa e manutenzione")).toHaveLength(1);
   expect(input).toEqual(copy);
 });
 
@@ -40,7 +40,7 @@ it("separates rent mortgage and maintenance without discarding historical labels
     ]),
   );
   expect(defaultMovementCategories).not.toContain("Casa");
-  expect(defaultMovementCategories).not.toContain("Tempo libero e varie");
+  expect(defaultMovementCategories).not.toContain("Svago storico");
 });
 it("explicit consolidation preserves raw bank metadata, signs and untouched records and updates rules", () => {
   const s = emptyBilancio();
@@ -53,7 +53,7 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
       amount: "-12",
       currency: "EUR",
       description: "Sintetico",
-      category: "Tempo libero e varie",
+      category: "Svago storico",
       movementKind: "expense",
       importId: "synthetic",
       bank: {
@@ -61,7 +61,7 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
         details: "Test",
         account: "TEST",
         status: "CONTABILIZZATO",
-        category: "Tempo libero e varie",
+        category: "Svago storico",
         provider: "fideuram",
       },
     },
@@ -76,17 +76,17 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
       movementKind: "expense",
     },
   ];
-  s.customCategories = ["Tempo libero e varie"];
+  s.customCategories = ["Svago storico"];
   s.rules = [
     {
       id: "r",
       contains: "test",
-      category: "Tempo libero e varie",
+      category: "Svago storico",
       kind: "expense",
     },
   ];
   const original = structuredClone(s),
-    next = consolidateCategory(s, "Tempo libero e varie", "Tempo libero");
+    next = consolidateCategory(s, "Svago storico", "Tempo libero");
   expect(s).toEqual(original);
   expect(next.movements[0].bank).toEqual(s.movements[0].bank);
   expect(next.movements[0]).toMatchObject({
@@ -98,7 +98,7 @@ it("explicit consolidation preserves raw bank metadata, signs and untouched reco
   });
   expect(next.movements[1]).toEqual(s.movements[1]);
   expect(next.rules?.[0].category).toBe("Tempo libero");
-  expect(next.customCategories).not.toContain("Tempo libero e varie");
+  expect(next.customCategories).not.toContain("Svago storico");
   expect(() => consolidateCategory(s, "Mutuo", "Mutuo")).toThrow();
 });
 it("opposite signs are explained as reversals and net totals remain correct", () => {
@@ -121,4 +121,65 @@ it("opposite signs are explained as reversals and net totals remain correct", ()
   expect(summary.expense.toString()).toBe("75");
   expect(summary.income.toString()).toBe("290");
   expect(summary.balance.toString()).toBe("215");
+});
+
+import { canonicalCategory } from "./category-labels";
+import {
+  categoryOf,
+  kindOf,
+  directionOf,
+  editClassification,
+} from "./movement-categories";
+it("known aliases share one identity in menus and totals without mutating bank labels", () => {
+  const m = {
+    id: "x",
+    assetId: "a",
+    date: "2025-01-01",
+    amount: "-25",
+    currency: "EUR",
+    description: "Test",
+    category: "Viaggi e vacanze",
+    movementKind: "expense" as const,
+  };
+  expect(canonicalCategory("  VIAGGI E VACANZE ")).toBe("Viaggi");
+  expect(canonicalCategory("Tempo libero e varie")).toBe("Tempo libero");
+  expect(
+    movementCatalog([m, { ...m, id: "y", category: "Viaggi" }]).filter((c) =>
+      c.startsWith("Viaggi"),
+    ),
+  ).toEqual(["Viaggi"]);
+  expect(categoryOf(m)).toBe("Viaggi");
+  expect(m.category).toBe("Viaggi e vacanze");
+  expect(
+    movementSummary([
+      m,
+      { ...m, id: "y", category: "Viaggi" },
+    ]).categories[0][1].toString(),
+  ).toBe("50");
+});
+it("transfer category excludes flows independently of income/expense direction, and can be reclassified", () => {
+  const m = {
+    id: "x",
+    assetId: "a",
+    date: "2025-01-01",
+    amount: "-25",
+    currency: "EUR",
+    description: "Test",
+    category: "Trasferimenti",
+    movementKind: "expense" as const,
+  };
+  expect(kindOf(m)).toBe("transfer");
+  expect(directionOf(m)).toBe("expense");
+  expect(movementSummary([m]).expense.toString()).toBe("0");
+  const legacy = { ...m, category: "Altro", movementKind: "transfer" as const };
+  expect(categoryOf(legacy)).toBe("Trasferimenti");
+  const edited = editClassification(legacy, { category: "Viaggi" });
+  expect(kindOf(edited)).toBe("expense");
+  expect(categoryOf(edited)).toBe("Viaggi");
+  const linked = editClassification(
+    { ...legacy, transferId: "pair" },
+    { category: "Viaggi", movementKind: "expense" },
+  );
+  expect(categoryOf(linked)).toBe("Trasferimenti");
+  expect(linked.movementKind).toBe("transfer");
 });

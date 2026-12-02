@@ -1,8 +1,9 @@
+import { canonicalCategory } from "./category-labels";
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
 export const movementKinds = {
   income: "Entrata",
-  expense: "Spesa",
+  expense: "Uscita",
   transfer: "Trasferimento",
   review: "Da verificare",
 } as const;
@@ -32,14 +33,16 @@ export function operationOf(m: Movement) {
   return m.bank?.operation || m.description.split("\n")[0];
 }
 export function categoryOf(m: Movement) {
-  return (
+  if (m.transferId || m.movementKind === "transfer") return "Trasferimenti";
+  return canonicalCategory(
     m.category ||
-    m.bank?.category ||
-    m.description.match(/Categoria Fideuram: (.+)/)?.[1]?.trim() ||
-    "Da categorizzare"
+      m.bank?.category ||
+      m.description.match(/Categoria Fideuram: (.+)/)?.[1]?.trim() ||
+      "Da categorizzare",
   );
 }
 export function kindOf(m: Movement): MovementKind {
+  if (m.transferId || categoryOf(m) === "Trasferimenti") return "transfer";
   if (m.movementKind) return m.movementKind;
   if (m.description === "Trasferimento interno" && !m.importId)
     return "transfer";
@@ -180,11 +183,48 @@ export function signExplanation(kind: string, value: string) {
   try {
     const n = new Decimal(value);
     if (kind === "expense" && n.gt(0))
-      return "Rimborso di spesa: l’importo positivo riduce le spese nette. Se è una normale entrata, scegli Entrata.";
+      return "Rimborso di uscita: l’importo positivo riduce le uscite nette. Se è una normale entrata, scegli Entrata.";
     if (kind === "income" && n.lt(0))
-      return "Storno di entrata: l’importo negativo riduce le entrate nette. Se è una normale spesa, scegli Spesa.";
+      return "Storno di entrata: l’importo negativo riduce le entrate nette. Se è una normale spesa, scegli Uscita.";
     return "";
   } catch {
     return "";
   }
+}
+
+export const selectableMovementKinds = {
+  income: "Entrata",
+  expense: "Uscita",
+  review: "Da verificare",
+} as const;
+export function directionOf(m: Movement): MovementKind {
+  return kindOf(m) === "transfer"
+    ? new Decimal(m.amount).lt(0)
+      ? "expense"
+      : "income"
+    : kindOf(m);
+}
+export function editClassification(
+  m: Movement,
+  fields: { movementKind?: MovementKind; category?: string },
+): Movement {
+  const category = fields.category
+    ? canonicalCategory(fields.category)
+    : categoryOf(m);
+  const next = {
+    ...m,
+    ...fields,
+    category: m.transferId ? "Trasferimenti" : category,
+    categoryOrigin: "manual" as const,
+    manualEdited: !!m.importId,
+  };
+  if (
+    !m.transferId &&
+    !fields.movementKind &&
+    m.movementKind === "transfer" &&
+    category !== "Trasferimenti"
+  )
+    next.movementKind = new Decimal(m.amount).lt(0) ? "expense" : "income";
+  if (m.transferId) next.movementKind = "transfer";
+  return next;
 }

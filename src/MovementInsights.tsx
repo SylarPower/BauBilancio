@@ -24,14 +24,6 @@ export default function MovementInsights({
       : new Intl.NumberFormat("it-IT", { style: "currency", currency }).format(
           v.toNumber(),
         );
-  const max =
-    Math.max(
-      0,
-      ...s.months.flatMap(([, m]) => [
-        m.income.abs().toNumber(),
-        m.expense.abs().toNumber(),
-      ]),
-    ) || 1;
   const palette = [
     "#345b43",
     "#387b91",
@@ -54,11 +46,11 @@ export default function MovementInsights({
       </div>
       {!s.months.length ? (
         <p className="insight-empty">
-          Nessuna entrata o spesa classificata per questi filtri. Verifica il
+          Nessuna entrata o uscita classificata per questi filtri. Verifica il
           tipo delle operazioni o cambia periodo.
         </p>
       ) : (
-        <div className="movement-insight-grid">
+        <div className="category-insight-body">
           <section>
             <div className="insight-heading">
               <h3>Ripartizione per categoria</h3>
@@ -84,8 +76,8 @@ export default function MovementInsights({
               </div>
             </div>
             <p>
-              Spese nette per categoria. Seleziona una categoria per filtrare il
-              registro.
+              Uscite nette per categoria. Seleziona una categoria per filtrare
+              il registro.
             </p>
             {hidden ? (
               <p>Grafico nascosto per privacy.</p>
@@ -96,7 +88,7 @@ export default function MovementInsights({
                     className="movement-ring"
                     viewBox="0 0 180 180"
                     role="img"
-                    aria-label="Distribuzione delle categorie con spesa netta positiva"
+                    aria-label="Distribuzione delle categorie con uscita netta positiva"
                   >
                     <circle
                       cx="90"
@@ -134,7 +126,7 @@ export default function MovementInsights({
                 )}
                 {view === "ring" && (
                   <p className="field-note">
-                    L’anello include solo categorie con spesa netta positiva;
+                    L’anello include solo categorie con uscita netta positiva;
                     rimborsi netti e zeri restano nell’elenco, fuori dalle
                     percentuali.
                   </p>
@@ -164,75 +156,7 @@ export default function MovementInsights({
                 </li>
               ))}
             </ul>
-            {!s.categories.length && <p>Nessuna spesa classificata.</p>}
-          </section>
-          <section>
-            <h3>Andamento mensile</h3>
-            <p>Entrate e spese nette, mese per mese. Valuta: {currency}.</p>
-            {hidden ? (
-              <p>Grafico nascosto per privacy.</p>
-            ) : (
-              <div
-                className="monthly-chart"
-                role="img"
-                aria-label="Barre mensili di entrate e spese nette"
-              >
-                <div className="monthly-legend">
-                  <span>● Entrate</span>
-                  <span>● Spese nette</span>
-                </div>
-                {s.months.map(([m, v]) => (
-                  <div className="monthly-chart-row" key={m}>
-                    <span>{m}</span>
-                    <div>
-                      <div
-                        className="month-bar income-bar"
-                        style={{
-                          width: `${(v.income.abs().toNumber() / max) * 100}%`,
-                        }}
-                        title={`Entrate ${fmt(v.income)}`}
-                      />
-                      <div
-                        className="month-bar expense-bar"
-                        style={{
-                          width: `${(v.expense.abs().toNumber() / max) * 100}%`,
-                        }}
-                        title={`Spese nette ${fmt(v.expense)}`}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="field-note">
-              Lunghezze in valore assoluto; segni e rimborsi sono indicati nella
-              tabella. Mesi senza registrazioni non equivalgono a mesi a zero.
-            </p>
-            <details>
-              <summary>Valori mensili accessibili</summary>
-              <div className="movement-table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mese</th>
-                      <th>Entrate</th>
-                      <th>Spese nette</th>
-                      <th>Differenza</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.months.map(([m, v]) => (
-                      <tr key={m}>
-                        <th scope="row">{m}</th>
-                        <td>{fmt(v.income)}</td>
-                        <td>{fmt(v.expense)}</td>
-                        <td>{fmt(v.income.sub(v.expense))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
+            {!s.categories.length && <p>Nessuna uscita classificata.</p>}
           </section>
         </div>
       )}

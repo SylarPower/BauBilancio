@@ -1,3 +1,4 @@
+import { canonicalCategory } from "./category-labels";
 import { useState, useEffect } from "react";
 import type { Store } from "./model";
 import { categoryOf } from "./movement-categories";
@@ -25,15 +26,17 @@ export default function CategoryConsolidation({
     setPreview(false);
   }, [store]);
   const rows = store.movements.filter((m) => categoryOf(m) === source),
-    rules = (store.rules || []).filter((r) => r.category === source);
+    rules = (store.rules || []).filter(
+      (r) => canonicalCategory(r.category) === source,
+    );
   return (
     <details className="category-consolidation">
       <summary>Riordina categorie duplicate o storiche</summary>
       <p>
         Le etichette bancarie non vengono accorpate automaticamente: “Tempo
-        libero e varie” può contenere spese diverse. Controlla le righe prima di
-        unirle. Per riclassificare solo alcune operazioni usa la selezione nel
-        registro.
+        libero e varie” può contenere uscite diverse. Controlla le righe prima
+        di unirle. Per riclassificare solo alcune operazioni usa la selezione
+        nel registro.
       </p>
       <div className="bulk-grid">
         <label>

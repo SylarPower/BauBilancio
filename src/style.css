@@ -809,3 +809,107 @@
 .category-consolidation {
   overflow-wrap: anywhere;
 }
+.editor-fields > button[type="submit"] {
+  margin-top: 20px;
+}
+.editor-fields > .form-actions {
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.editor-fields > .form-actions:empty {
+  display: none;
+}
+.editor-fields > .form-actions + button[type="submit"] {
+  margin-top: 0;
+}
+.register-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.register-heading label {
+  min-width: 190px;
+}
+.draft-save-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  margin: 24px 0;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 32px #0002;
+}
+.draft-save-bar > div {
+  flex: 1;
+  min-width: 170px;
+  font-size: 14px;
+}
+.draft-save-bar small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.overview-chart {
+  border-top: 3px solid var(--accent);
+}
+.overview-chart h2 {
+  font-size: 24px;
+  letter-spacing: -0.5px;
+}
+.overview-chart .monthly-legend {
+  margin-top: 24px;
+}
+.overview-chart .overview-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 20px 0;
+  overflow: visible;
+}
+.category-insight-body {
+  margin-top: 24px;
+}
+@media (max-width: 650px) {
+  .draft-save-bar {
+    bottom: 8px;
+    padding: 12px;
+    gap: 10px;
+  }
+  .draft-save-bar > div {
+    flex-basis: 100%;
+  }
+  .draft-save-bar button {
+    flex: 1;
+  }
+  .overview-chart h2 {
+    font-size: 21px;
+  }
+  .overview-chart .overview-svg {
+    min-height: 180px;
+  }
+  .register-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+.draft-save-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(944px, calc(100% - 32px));
+  margin: 0;
+}
+.bb-main:has(.draft-save-bar) {
+  padding-bottom: 180px;
+}
