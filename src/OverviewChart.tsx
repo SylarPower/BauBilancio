@@ -32,7 +32,7 @@ export default function OverviewChart({
     shown = all.slice(-36);
   const values = shown.flatMap(([, v]) => [
     v.income.toNumber(),
-    v.expense.toNumber(),
+    v.expense.neg().toNumber(),
   ]);
   const hi = Math.max(0, ...values) || 1,
     lo = Math.min(0, ...values),
@@ -43,9 +43,11 @@ export default function OverviewChart({
   const fmt = (v: Decimal) =>
     hidden
       ? "••••••"
-      : new Intl.NumberFormat("it-IT", { style: "currency", currency }).format(
-          v.toNumber(),
-        );
+      : new Intl.NumberFormat("it-IT", {
+          style: "currency",
+          currency,
+          signDisplay: "exceptZero",
+        }).format(v.toNumber());
   return (
     <section className="card content-card overview-chart">
       <div className="section-heading">
@@ -75,8 +77,8 @@ export default function OverviewChart({
       ) : (
         <>
           <div className="monthly-legend">
-            <span>● Entrate nette</span>
-            <span>● Uscite nette</span>
+            <span>+ Entrate</span>
+            <span>− Uscite</span>
           </div>
           <svg
             className="monthly-chart overview-svg"
@@ -109,11 +111,27 @@ export default function OverviewChart({
                   <>
                     <rect
                       x={j ? 424 : 304}
-                      y={Math.min(y(0), y(shown[0][1][key].toNumber()))}
+                      y={Math.min(
+                        y(0),
+                        y(
+                          (key === "expense"
+                            ? shown[0][1][key].neg()
+                            : shown[0][1][key]
+                          ).toNumber(),
+                        ),
+                      )}
                       width="72"
                       height={Math.max(
                         1,
-                        Math.abs(y(0) - y(shown[0][1][key].toNumber())),
+                        Math.abs(
+                          y(0) -
+                            y(
+                              (key === "expense"
+                                ? shown[0][1][key].neg()
+                                : shown[0][1][key]
+                              ).toNumber(),
+                            ),
+                        ),
                       )}
                       rx="6"
                       fill={j ? "var(--negative)" : "var(--positive)"}
@@ -122,13 +140,25 @@ export default function OverviewChart({
                       x={j ? 460 : 340}
                       y={Math.max(
                         18,
-                        Math.min(y(0), y(shown[0][1][key].toNumber())) - 10,
+                        Math.min(
+                          y(0),
+                          y(
+                            (key === "expense"
+                              ? shown[0][1][key].neg()
+                              : shown[0][1][key]
+                            ).toNumber(),
+                          ),
+                        ) - 10,
                       )}
                       textAnchor="middle"
                       fill="var(--text)"
                       fontSize="16"
                     >
-                      {fmt(shown[0][1][key])}
+                      {fmt(
+                        key === "expense"
+                          ? shown[0][1][key].neg()
+                          : shown[0][1][key],
+                      )}
                     </text>
                   </>
                 )}
@@ -138,7 +168,10 @@ export default function OverviewChart({
                   stroke={j ? "var(--negative)" : "var(--positive)"}
                   strokeWidth="3"
                   points={shown
-                    .map(([, v], i) => `${x(i)},${y(v[key].toNumber())}`)
+                    .map(
+                      ([, v], i) =>
+                        `${x(i)},${y((key === "expense" ? v[key].neg() : v[key]).toNumber())}`,
+                    )
                     .join(" ")}
                 />
                 {shown.length > 1 &&
@@ -146,13 +179,15 @@ export default function OverviewChart({
                     <circle
                       key={date}
                       cx={x(i)}
-                      cy={y(v[key].toNumber())}
+                      cy={y(
+                        (key === "expense" ? v[key].neg() : v[key]).toNumber(),
+                      )}
                       r="4"
                       fill={j ? "var(--negative)" : "var(--positive)"}
                     >
                       <title>
                         {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
-                        {fmt(v[key])}
+                        {fmt(key === "expense" ? v[key].neg() : v[key])}
                       </title>
                     </circle>
                   ))}
@@ -175,17 +210,11 @@ export default function OverviewChart({
               ) : null,
             )}
           </svg>
-          <details className="chart-help">
-            <summary>Come leggere il grafico</summary>
+          {all.length > 36 && (
             <p className="field-note">
-              {all.length > 36
-                ? "Grafico limitato agli ultimi 36 periodi con registrazioni. "
-                : ""}
-              Importi netti: i rimborsi riducono le uscite e gli storni riducono
-              le entrate. I periodi senza registrazioni non sono inventati a
-              zero; le linee collegano soltanto i punti disponibili.
+              Ultimi 36 periodi · tutti i valori nella tabella.
             </p>
-          </details>
+          )}
         </>
       )}
       <details>
@@ -215,7 +244,7 @@ export default function OverviewChart({
                 <tr key={date}>
                   <th scope="row">{date}</th>
                   <td>{fmt(v.income)}</td>
-                  <td>{fmt(v.expense)}</td>
+                  <td>{fmt(v.expense.neg())}</td>
                   <td>{fmt(v.income.sub(v.expense))}</td>
                 </tr>
               ))}

@@ -55,10 +55,16 @@ for (const width of [320, 650, 960, 1440])
     await page.getByLabel("Fine confronto").fill("2025-02-28");
     const comparison = page.locator(".content-card").filter({
       has: page.getByRole("heading", {
-        name: "Rispetto al periodo di confronto",
+        name: "Confronto personalizzato",
       }),
     });
 
+    await expect(
+      page.getByText("Come leggere il grafico", { exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator(".movement-summary")).toContainText("+300,00");
+    await expect(page.locator(".movement-summary")).toContainText("-70,00");
+    await expect(page.locator(".movement-summary")).toContainText("+230,00");
     await expect(comparison).toContainText("300,00");
     await expect(comparison).toContainText("200,00");
     await expect(comparison).toContainText("70,00");
@@ -68,7 +74,7 @@ for (const width of [320, 650, 960, 1440])
       .filter({ hasText: "Valori mensili accessibili" })
       .click();
     const table = page.locator(".movement-table-scroll");
-    await expect(table).toContainText("70,00");
+    await expect(table).toContainText("-70,00");
     await expect(table).toContainText("230,00");
     await expect(page.locator(".overview-svg polyline")).toHaveCount(2);
     expect(

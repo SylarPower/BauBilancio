@@ -138,6 +138,14 @@ export default function Movements({
             style: "currency",
             currency,
           }).format(Number(n.toString()));
+  const signed = (value: Decimal) =>
+    hidden
+      ? "••••••"
+      : new Intl.NumberFormat("it-IT", {
+          style: "currency",
+          currency,
+          signDisplay: "exceptZero",
+        }).format(value.toNumber());
   const comparisonRange =
     compareMode === "custom"
       ? { from: compareFrom, to: compareTo }
@@ -466,21 +474,25 @@ export default function Movements({
             <h2>Il periodo in breve</h2>
             <div className="movement-metrics">
               <p>
-                Entrate
+                <span className="metric-label">
+                  <b aria-hidden="true">+</b> Entrate
+                </span>
                 <strong className="movement-total">
-                  {format(summary.income)}
+                  {signed(summary.income)}
                 </strong>
               </p>
               <p>
-                Uscite nette
+                <span className="metric-label">
+                  <b aria-hidden="true">−</b> Uscite
+                </span>
                 <strong className="movement-total">
-                  {format(summary.expense)}
+                  {signed(summary.expense.neg())}
                 </strong>
               </p>
               <p>
                 Differenza
                 <strong className="movement-total">
-                  {format(summary.balance)}
+                  {signed(summary.balance)}
                 </strong>
               </p>
             </div>
@@ -491,7 +503,11 @@ export default function Movements({
           </section>
           {compareMode !== "none" && (
             <section className="card content-card">
-              <h2>Rispetto al periodo di confronto</h2>
+              <h2>
+                {compareMode === "custom"
+                  ? "Confronto personalizzato"
+                  : "Rispetto al periodo precedente"}
+              </h2>
               <p>
                 {comparisonValid
                   ? `${from} — ${to} rispetto a ${comparisonRange.from} — ${comparisonRange.to}.`
@@ -520,19 +536,21 @@ export default function Movements({
                       </strong>
                       <span>
                         Variazione{" "}
-                        {format(
+                        {signed(
                           new Decimal((a as Decimal).toString()).sub(
                             (b as Decimal).toString(),
                           ),
                         )}
-                        {(b as Decimal).isZero()
-                          ? " · percentuale non disponibile"
-                          : ` · ${new Decimal((a as Decimal).toString())
-                              .sub((b as Decimal).toString())
-                              .div((b as Decimal).abs())
-                              .mul(100)
-                              .toDecimalPlaces(1)
-                              .toString()}%`}
+                        {hidden
+                          ? " · •••%"
+                          : (b as Decimal).isZero()
+                            ? " · percentuale non disponibile"
+                            : ` · ${new Decimal((a as Decimal).toString())
+                                .sub((b as Decimal).toString())
+                                .div((b as Decimal).abs())
+                                .mul(100)
+                                .toDecimalPlaces(1)
+                                .toString()}%`}
                       </span>
                     </p>
                   ))}

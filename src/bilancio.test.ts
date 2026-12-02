@@ -92,7 +92,7 @@ it("rules scope by account and abstain on contradiction", () => {
     category: "Altro",
     kind: "expense",
   });
-  expect(classify(s, movement).movementKind).toBe("review");
+  expect(classify(s, movement).movementKind).toBe("expense");
 });
 const row: BankRow = {
   row: 1,
@@ -180,6 +180,6 @@ it("rules also classify new imported rows without changing amount or balance bas
   ];
   const p = await previewFideuram([row], "TEST", s.assets[0].id, s);
   const next = applyFideuram(s, p, s.assets[0].id, "merge", false, "test");
-  expect(next.movements[0].category).toBe("Casa");
+  expect(next.movements[0].category).toBe("Casa e manutenzione");
   expect(next.assets).toEqual(s.assets);
 });

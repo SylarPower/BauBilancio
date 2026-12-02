@@ -14,16 +14,18 @@ export default function MovementInsights({
   currency: string;
   onCategory: (c: string) => void;
 }) {
-  const [view, setView] = useState<"bars" | "ring">("bars");
+  const [view, setView] = useState<"bars" | "ring">("ring");
   const s = movementSummary(movements),
     positive = s.categories.filter(([, n]) => n.gt(0)),
     total = positive.reduce((n, [, v]) => n.add(v), new Decimal(0));
   const fmt = (v: Decimal) =>
     hidden
       ? "••••••"
-      : new Intl.NumberFormat("it-IT", { style: "currency", currency }).format(
-          v.toNumber(),
-        );
+      : new Intl.NumberFormat("it-IT", {
+          style: "currency",
+          currency,
+          signDisplay: "exceptZero",
+        }).format(v.neg().toNumber());
   const palette = [
     "#345b43",
     "#387b91",
@@ -37,7 +39,7 @@ export default function MovementInsights({
     <section className="card content-card movement-insights">
       <div className="section-heading">
         <div>
-          <h2>Insight sui movimenti</h2>
+          <h2>Dove vanno i tuoi soldi</h2>
           <p>
             Tutti i grafici seguono i filtri sopra. Trasferimenti e operazioni
             da verificare sono esclusi.
@@ -98,6 +100,25 @@ export default function MovementInsights({
                       stroke="var(--border)"
                       strokeWidth="24"
                     />
+                    <text
+                      x="90"
+                      y="84"
+                      textAnchor="middle"
+                      fill="var(--muted)"
+                      fontSize="10"
+                    >
+                      USCITE NETTE
+                    </text>
+                    <text
+                      x="90"
+                      y="104"
+                      textAnchor="middle"
+                      fill="var(--text)"
+                      fontSize="12"
+                      fontWeight="600"
+                    >
+                      {fmt(s.expense)}
+                    </text>
                     {positive.map(([c, n], i) => {
                       const pct = n.div(total).mul(100).toNumber(),
                         start = offset;
@@ -124,13 +145,6 @@ export default function MovementInsights({
                     })}
                   </svg>
                 )}
-                {view === "ring" && (
-                  <p className="field-note">
-                    L’anello include solo categorie con uscita netta positiva;
-                    rimborsi netti e zeri restano nell’elenco, fuori dalle
-                    percentuali.
-                  </p>
-                )}
               </>
             )}
             <ul className="category-chart-list">
@@ -141,7 +155,14 @@ export default function MovementInsights({
                       <i style={{ background: palette[i % palette.length] }} />
                       {c}
                     </span>
-                    <strong>{fmt(n)}</strong>
+                    <strong>
+                      {fmt(n)}
+                      {!hidden && n.gt(0) && total.gt(0) && (
+                        <small className="category-percent">
+                          {n.div(total).mul(100).toDecimalPlaces(1).toString()}%
+                        </small>
+                      )}
+                    </strong>
                     {!hidden && view === "bars" && (
                       <span className="category-track" aria-hidden="true">
                         <span
