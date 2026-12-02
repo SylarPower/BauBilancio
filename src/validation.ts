@@ -32,6 +32,11 @@ export function isStore(input: unknown): input is Store {
       !Array.isArray(s.imports)
     )
       return false;
+    if (
+      s.categoryCatalogVersion !== undefined &&
+      s.categoryCatalogVersion !== 2
+    )
+      return false;
     if (s.bilancioVersion !== undefined && s.bilancioVersion !== 1)
       return false;
     if (

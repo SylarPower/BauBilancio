@@ -1085,3 +1085,157 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* Data-first overview: controls are secondary and closed by default. */
+.summary-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.summary-heading h2 {
+  margin: 0;
+}
+.summary-heading > span,
+.summary-comparison-note,
+.summary-exclusions {
+  font-size: 12px;
+  color: var(--muted);
+}
+.metric-label b {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 25px;
+  width: 25px !important;
+  height: 25px !important;
+  min-width: 25px;
+  min-height: 25px;
+  padding: 0 !important;
+  margin: 0;
+  line-height: 1 !important;
+  letter-spacing: 0;
+  box-sizing: border-box;
+}
+.metric-change {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 500;
+  margin-top: 8px;
+  line-height: 1.4 !important;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.movement-summary .movement-metrics > p {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.movement-summary .movement-total {
+  margin: 0;
+  line-height: 1.2;
+}
+.balance-controls {
+  padding: 0;
+  margin-bottom: 20px;
+}
+.balance-controls > summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.balance-controls > summary::after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+.balance-controls[open] > summary::after {
+  content: "−";
+}
+.balance-controls[open] > summary {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.balance-controls .period-panel,
+.balance-controls .movement-tools {
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 0;
+}
+.balance-controls .period-panel {
+  padding-top: 0;
+}
+.balance-controls .movement-tools {
+  padding-top: 0;
+}
+@media (max-width: 480px) {
+  .movement-summary .movement-metrics > p {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .movement-summary .metric-change {
+    grid-column: 2;
+    text-align: right;
+    margin: 0;
+  }
+  .summary-heading {
+    gap: 6px;
+  }
+  .movement-summary .movement-total {
+    font-size: 22px;
+  }
+}
+.bb-main[data-page="Bilancio"] {
+  padding-top: 20px;
+}
+.bb-main[data-page="Bilancio"] .bb-page-heading {
+  margin: 8px 0 20px;
+}
+.bb-main[data-page="Bilancio"] .bb-page-heading .eyebrow {
+  display: none;
+}
+@media (max-width: 650px) {
+  .bb-main[data-page="Bilancio"] .bb-page-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .bb-main[data-page="Bilancio"] .bb-page-heading h1 {
+    font-size: 22px;
+  }
+  .bb-main[data-page="Bilancio"] .bb-page-heading > button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .bb-main[data-page="Bilancio"] .bb-page-heading > button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.overview-chart .overview-svg.single-period {
+  max-width: 520px;
+  margin-inline: auto;
+}

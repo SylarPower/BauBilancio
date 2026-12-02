@@ -82,3 +82,12 @@ L’azzeramento richiede ancora l’azione autenticata nel Profilo e la parola E
 
 ### Identità BauSalvadanaio e movimento
 Logo scelto ricostruito in SVG scalabile, con orecchio leggermente accorciato; unica sorgente `public/icon.svg` per intestazione, favicon, PWA e Apple. Master ed export PNG 2048 in `design/brand/`. Rigenerare con `npm run build:icons`. Transizioni ispirate al CSS di BauSplit consultato in sola lettura, rispettando `prefers-reduced-motion`. Verifica: 112 test unitari, 59 browser e smoke Pages separato; servizio dati simulato nei browser, nessuna verifica reale del backend o cancellazione online.
+
+### Catalogo approvato e Bilancio data-first
+Catalogo sostituito con 24 voci: 16 uscite, 4 entrate, 2 trasversali e 2 di servizio. Trasporti/Auto/Trasporti, noleggi, taxi e parcheggi → Mobilità. Bollette e connessioni, Salute e cura personale, Viaggi e vacanze, Regali e donazioni sono i nomi canonici. Eliminati Shopping, Famiglia, Abbonamenti, Rimborsi, Altro e la categoria mista Imposte e commissioni: nessuna attribuzione arbitraria, rimangono da categorizzare.
+
+Il marcatore `categoryCatalogVersion: 2` applica una sola volta il catalogo approvato agli archivi Bilancio precedenti: rimuove le vecchie categorie personalizzate, normalizza le classificazioni e le regole note, scarta regole dalla categoria ambigua. Conserva movimenti, importi, date, saldi, origini, direzioni manuali (rimborsi inclusi), trasferimenti e metadati bancari. Non genera scritture all’accesso: l’archivio aggiornato viene persistito alla successiva azione esplicita di salvataggio/import. Le categorie create esplicitamente dopo la migrazione restano supportate. Nessuna operazione amministrativa sui dati reali.
+
+Le etichette bancarie non popolano più i menu; solo catalogo e categorie create esplicitamente. Nuove etichette sconosciute → Da categorizzare, senza perdere il tipo Entrata/Uscita dal segno. Non occorre cancellare i conti o i saldi per sostituire i movimenti.
+
+Bilancio mostra subito i totali con variazioni percentuali interne, dati mancanti e precedente zero distinti. Nessuna card di confronto separata. Periodo, confronto e filtri chiusi in un disclosure secondario. Hero compatto, segni centrati in cerchi fissi, grafico a singolo periodo più leggibile e testi ripetuti rimossi. Test: 114 unitari, 62 browser in esecuzione completa, smoke Pages separato; backend simulato, non certificazione di un backend reale.

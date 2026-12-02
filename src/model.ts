@@ -70,6 +70,7 @@ export type Movement = {
 };
 export type Store = {
   bilancioVersion?: 1;
+  categoryCatalogVersion?: 2;
   customCategories?: string[];
   rules?: {
     id: string;

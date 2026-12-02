@@ -125,11 +125,11 @@ it("learns whole words from manual corrections only and abstains on ties", () =>
       base,
       { ...base, id: "y", category: "Altro" },
     ]).category,
-  ).toBe("Banca");
+  ).toBe("Da categorizzare");
   expect(
     suggestClassification("Supermercato prova", "Banca", "-10", "other", [base])
       .category,
-  ).toBe("Banca");
+  ).toBe("Da categorizzare");
 });
 it("preserves refunds as negative net spending and decimal precision", () => {
   const base = {
@@ -178,7 +178,7 @@ it("does not learn all POS payments as one merchant", () => {
       history,
       "Farmacia sintetica",
     ).category,
-  ).toBe("Banca");
+  ).toBe("Da categorizzare");
   expect(
     suggestClassification(
       "Pagamento POS",

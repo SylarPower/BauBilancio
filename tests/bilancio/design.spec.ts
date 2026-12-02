@@ -23,6 +23,8 @@ for (const width of [320, 390, 768, 1440])
       cloud.remote = demoBilancio();
       await page.getByRole("button", { name: "Accedi o crea account" }).click();
       await signIn(page);
+      if (await page.locator(".balance-controls").count())
+        await page.locator(".balance-controls > summary").click();
       const filter = page.locator(".movement-filter-panel");
       await expect(filter).not.toHaveAttribute("open", "");
       await expect(page.getByLabel("Cerca", { exact: true })).not.toBeVisible();

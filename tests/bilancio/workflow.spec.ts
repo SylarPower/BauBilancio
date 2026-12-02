@@ -20,6 +20,8 @@ async function start(page: any) {
   cloud.remote = s;
   await page.getByRole("button", { name: "Accedi o crea account" }).click();
   await signIn(page);
+  if (await page.locator(".balance-controls").count())
+    await page.locator(".balance-controls > summary").click();
   await page
     .getByRole("navigation")
     .getByRole("button", { name: "Movimenti", exact: true })
@@ -183,7 +185,9 @@ test("transfer is a category, direction types use Uscita and legacy trip labels 
   expect(
     cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
   ).toHaveLength(1);
-  await row.getByLabel("Categoria del movimento").selectOption("Viaggi");
+  await row
+    .getByLabel("Categoria del movimento")
+    .selectOption("Viaggi e vacanze");
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();

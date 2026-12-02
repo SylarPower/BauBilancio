@@ -40,10 +40,6 @@ export default function MovementInsights({
       <div className="section-heading">
         <div>
           <h2>Dove vanno i tuoi soldi</h2>
-          <p>
-            Tutti i grafici seguono i filtri sopra. Trasferimenti e operazioni
-            da verificare sono esclusi.
-          </p>
         </div>
       </div>
       {!s.months.length ? (
@@ -77,10 +73,7 @@ export default function MovementInsights({
                 </button>
               </div>
             </div>
-            <p>
-              Uscite nette per categoria. Seleziona una categoria per filtrare
-              il registro.
-            </p>
+
             {hidden ? (
               <p>Grafico nascosto per privacy.</p>
             ) : (
