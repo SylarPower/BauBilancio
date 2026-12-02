@@ -81,6 +81,15 @@ export function newAccount(
   };
 }
 export function classify(s: Store, m: Movement) {
+  const learned = suggestClassification(
+    m.bank?.operation || m.description,
+    m.bank?.category || "",
+    m.amount,
+    m.assetId,
+    s.movements.filter((x) => x.id !== m.id),
+    m.bank?.details || "",
+  );
+  if (learned.categoryOrigin === "history") return learned;
   const text = normalizeText(m.description);
   const matches = (s.rules || []).filter(
     (r) =>

@@ -83,14 +83,16 @@ export default function OverviewChart({
             role="img"
             aria-label="Andamento generale di entrate e uscite nette"
           >
-            <text x="4" y="23" fill="var(--muted)" fontSize="14">
-              {new Intl.NumberFormat("it-IT", {
-                notation: "compact",
-                maximumFractionDigits: 1,
-              }).format(hi)}{" "}
-              {currency}
-            </text>
-            {lo < 0 && (
+            {shown.length > 1 && (
+              <text x="4" y="23" fill="var(--muted)" fontSize="14">
+                {new Intl.NumberFormat("it-IT", {
+                  notation: "compact",
+                  maximumFractionDigits: 1,
+                }).format(hi)}{" "}
+                {currency}
+              </text>
+            )}
+            {shown.length > 1 && lo < 0 && (
               <text x="4" y="257" fill="var(--muted)" fontSize="14">
                 {new Intl.NumberFormat("it-IT", {
                   notation: "compact",

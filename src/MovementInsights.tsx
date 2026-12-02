@@ -53,7 +53,11 @@ export default function MovementInsights({
         <div className="category-insight-body">
           <section>
             <div className="insight-heading">
-              <h3>Tutte le categorie del periodo</h3>
+              <h3>
+                {selectedCategory
+                  ? "Categoria selezionata"
+                  : "Tutte le categorie del periodo"}
+              </h3>
               <div
                 className="insight-switch"
                 role="group"

@@ -168,3 +168,88 @@ test("corrupt workbook and CSV do not create movements", async ({ page }) => {
   );
   expect(cloud.document?.movements).toHaveLength(0);
 });
+
+test("saved merchant correction learns on future Excel imports without generalizing personal-care labels", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  const upload = async (day: string, operation = "Studio Aurora sintetico") => {
+    const rows = [
+      [
+        "Data",
+        "Operazione",
+        "Dettagli",
+        "Conto o carta",
+        "Contabilizzazione",
+        "Categoria",
+        "Valuta",
+        "Importo",
+      ],
+      [
+        day,
+        operation,
+        "Servizio sintetico",
+        "TEST",
+        "CONTABILIZZATO",
+        "Cura della persona",
+        "EUR",
+        "-7",
+      ],
+    ];
+    const buffer = await writeXlsxFile(
+      rows.map((row) => row.map((value) => ({ value, type: String }))),
+      { sheet: "Lista Operazione" },
+    ).toBuffer();
+    await page.getByRole("button", { name: "Importa Excel Fideuram" }).click();
+    await page.locator("input[type=file]").setInputFiles({
+      name: "sintetico.xlsx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer,
+    });
+    await page
+      .getByLabel("Conto di destinazione")
+      .selectOption({ label: "Fideuram test" });
+    await page.getByRole("button", { name: "Verifica anteprima" }).click();
+    const duplicates = page.getByRole("checkbox", {
+      name: "Ho verificato i possibili duplicati: sono operazioni distinte. Includile.",
+    });
+    if (await duplicates.count()) await duplicates.check();
+    await page.getByRole("button", { name: "Conferma 1 movimenti" }).click();
+  };
+  await upload("02/01/2025");
+  const row = page
+    .locator(".movement-row")
+    .filter({ hasText: "Studio Aurora sintetico" })
+    .first();
+  await expect(row.getByLabel("Categoria del movimento")).toHaveValue(
+    "Da categorizzare",
+  );
+  await row.getByLabel("Categoria del movimento").selectOption("Shopping");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  expect(cloud.document?.movements[0].classificationUpdatedAt).toBeTruthy();
+  await upload("03/01/2025");
+  expect(
+    cloud.document?.movements.find((m) => m.date === "2025-01-03")?.category,
+  ).toBe("Shopping");
+  // A more recent deliberate correction supersedes the older choice.
+  await page
+    .locator(".movement-row")
+    .filter({ hasText: "Studio Aurora sintetico" })
+    .first()
+    .getByLabel("Categoria del movimento")
+    .selectOption("Salute");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await upload("04/01/2025");
+  expect(
+    cloud.document?.movements.find((m) => m.date === "2025-01-04")?.category,
+  ).toBe("Salute");
+  await upload("05/01/2025", "Studio Diverso sintetico");
+  expect(
+    cloud.document?.movements.find((m) => m.date === "2025-01-05")?.category,
+  ).toBe("Da categorizzare");
+});

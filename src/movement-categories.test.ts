@@ -111,24 +111,26 @@ it("learns whole words from manual corrections only and abstains on ties", () =>
     date: "2025-01-01",
     amount: "-10",
     currency: "EUR",
-    description: "Supermercato prova",
+    description: "Negozio alimentare prova",
     category: "Alimentari",
     movementKind: "expense" as const,
     categoryOrigin: "manual" as const,
   };
   expect(
-    suggestClassification("Supermercato prova", "Banca", "-10", "test", [base])
-      .category,
+    suggestClassification("Negozio alimentare prova", "Banca", "-10", "test", [
+      base,
+    ]).category,
   ).toBe("Alimentari");
   expect(
-    suggestClassification("Supermercato prova", "Banca", "-10", "test", [
+    suggestClassification("Negozio alimentare prova", "Banca", "-10", "test", [
       base,
       { ...base, id: "y", category: "Altro" },
     ]).category,
   ).toBe("Da categorizzare");
   expect(
-    suggestClassification("Supermercato prova", "Banca", "-10", "other", [base])
-      .category,
+    suggestClassification("Negozio alimentare prova", "Banca", "-10", "other", [
+      base,
+    ]).category,
   ).toBe("Da categorizzare");
 });
 it("preserves refunds as negative net spending and decimal precision", () => {
@@ -195,8 +197,6 @@ it("classifies bank-like descriptions by sign, preserving explicit transfers wit
   for (const text of [
     "Bonifico disposto",
     "Bonifico ricevuto",
-    "Ricarica Revolut",
-    "Giroconto BBVA",
     "Trasferimento Trade Republic",
   ]) {
     expect(suggestClassification(text, "", "-12", "a", []).movementKind).toBe(

@@ -18,7 +18,7 @@ export const normalizeText = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 const generic = new Set(
-  "pagamento pagamenti acquisto acquisti spesa spese bonifico disposto favore voi ricevuto da di del della il la e con per pos carta carte conto conti addebito accredito operazione operazioni bancario euro eur".split(
+  "pagamento pagamenti acquisto acquisti spesa spese bonifico disposto favore voi ricevuto da di del della il la e con per pos carta carte conto conti addebito accredito operazione operazioni bancario euro eur diretto mandato paypal europe sarl sca cie".split(
     " ",
   ),
 );
@@ -27,7 +27,13 @@ function tokens(s: string) {
     ...new Set(
       normalizeText(s)
         .split(" ")
-        .filter((w) => w.length >= 3 && !generic.has(w) && /\p{L}/u.test(w)),
+        .filter(
+          (w) =>
+            w.length >= 3 &&
+            !generic.has(w) &&
+            /\p{L}/u.test(w) &&
+            !/\d/.test(w),
+        ),
     ),
   ];
 }
@@ -104,6 +110,15 @@ export function suggestClassification(
     }
     examples.push(m);
   }
+  const timestamps = examples
+    .map((m) => m.classificationUpdatedAt || "")
+    .filter(
+      (t) => /^\d{4}-\d\d-\d\dT/.test(t) && Number.isFinite(Date.parse(t)),
+    );
+  if (timestamps.length) {
+    const latest = timestamps.sort().at(-1);
+    examples = examples.filter((m) => m.classificationUpdatedAt === latest);
+  }
   const votes = new Map<
     string,
     { category: string; movementKind: MovementKind; count: number }
@@ -121,14 +136,25 @@ export function suggestClassification(
   if (winner)
     return {
       category: winner.category,
-      movementKind: automaticKind(amount, winner.category),
+      movementKind:
+        winner.movementKind === "transfer" ||
+        examples.every(
+          (m) =>
+            new Decimal(m.amount).isNegative() ===
+            new Decimal(amount).isNegative(),
+        )
+          ? winner.movementKind
+          : automaticKind(amount, winner.category),
       categoryOrigin: "history" as const,
     };
-  return {
-    category: approvedBankCategory(bankCategory, amount),
-    movementKind: automaticKind(amount, bankCategory),
-    categoryOrigin: "bank" as const,
-  };
+  if (examples.length)
+    return {
+      category: "Da categorizzare",
+      movementKind: automaticKind(amount),
+      categoryOrigin: "bank" as const,
+    };
+  const standard = standardClassification(input, bankCategory, amount);
+  return { ...standard, categoryOrigin: "bank" as const };
 }
 export function movementSummary(movements: Movement[]) {
   let income = new Decimal(0),
@@ -211,6 +237,7 @@ export function editClassification(
     ...fields,
     category: m.transferId ? "Trasferimenti" : category,
     categoryOrigin: "manual" as const,
+    classificationUpdatedAt: new Date().toISOString(),
     manualEdited: !!m.importId,
   };
   if (
@@ -229,4 +256,59 @@ export function automaticKind(value: string, category = ""): MovementKind {
   if (canonicalCategory(category) === "Trasferimenti") return "transfer";
   const n = new Decimal(value);
   return n.lt(0) ? "expense" : "income";
+}
+
+/** Public merchant/category defaults only; private beneficiaries belong in account rules. */
+export function standardClassification(
+  description: string,
+  label: string,
+  amount: string,
+) {
+  const text = normalizeText(description),
+    bank = normalizeText(label);
+  let category = approvedBankCategory(label, amount);
+  const has = (pattern: RegExp) => pattern.test(text);
+  // Source labels and payment processors are not reliable spending purposes.
+  if (
+    [
+      "cura della persona",
+      "tabaccai e simili",
+      "domiciliazioni e utenze",
+      "rimborsi spese e storni",
+      "disinvestimenti bdr e salvadanaio",
+      "bonifici in uscita",
+      "bonifici ricevuti",
+      "addebiti vari",
+    ].includes(bank)
+  )
+    category = "Da categorizzare";
+  if (has(/\b(amazon|amzn|aliexpress|temu|wallapop|zalando|primark)\b/))
+    category = "Shopping";
+  else if (has(/\b(agoda|booking|navan|klook)\b/)) category = "Viaggi";
+  else if (
+    has(
+      /\b(panificio|supermercato|supermercati|famila|cadoro|ipertosano|iper tosano|emisfero)\b/,
+    )
+  )
+    category = "Alimentari";
+  else if (has(/\b(revolut|bbva)\b/)) category = "Trasferimenti";
+  else if (has(/\b(unisalute)\b/) && new Decimal(amount).gt(0)) {
+    category = "Salute";
+  } else if (has(/\b(subito)\b/) && new Decimal(amount).gt(0))
+    category = "Altre entrate";
+  if (
+    ["corsi e sport", "associazioni"].includes(bank) &&
+    has(/\b(abbonamento|abbonamenti|subscription|rinnovo abbonamento)\b/)
+  )
+    category = "Bollette e abbonamenti";
+  // Disinvestment proceeds are not automatically rental/investment income.
+  if (bank === "disinvestimenti bdr e salvadanaio")
+    category = "Da categorizzare";
+  return {
+    category,
+    movementKind:
+      category === "Salute" && has(/\bunisalute\b/) && new Decimal(amount).gt(0)
+        ? ("expense" as const)
+        : automaticKind(amount, category),
+  };
 }

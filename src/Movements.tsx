@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
 import { presetRange, previousRange, validRange } from "./periods";
@@ -35,6 +36,10 @@ export default function Movements({
   onSave: (s: Store) => void | Promise<void>;
   onImport: () => void;
 }) {
+  const [floatingHost, setFloatingHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setFloatingHost(document.getElementById("workspace-floating-actions"));
+  }, []);
   const [search, setSearch] = useState(""),
     [account, setAccount] = useState(""),
     [kind, setKind] = useState(""),
@@ -490,28 +495,43 @@ export default function Movements({
     compareMode === "custom" ? "al periodo scelto" : "al periodo precedente";
   return (
     <>
+      {view === "insights" &&
+        category &&
+        floatingHost &&
+        createPortal(
+          <aside
+            className="category-reset-bar active-category"
+            aria-label="Filtro categoria attivo"
+          >
+            <span>{category}</span>
+            <button
+              className="primary"
+              onClick={() => {
+                setCategory("");
+                setPage(0);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLElement>(".movement-summary h2")
+                    ?.focus({ preventScroll: true }),
+                );
+              }}
+            >
+              Tutte le categorie
+            </button>
+          </aside>,
+          floatingHost,
+        )}
       {view === "register" && tools}
       {view === "insights" && (
         <>
           <section className="card content-card movement-summary">
             {category && (
-              <div className="active-category" role="status">
-                <span>
-                  Categoria: <strong>{category}</strong>
-                </span>
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setCategory("");
-                    setPage(0);
-                  }}
-                >
-                  Tutte le categorie
-                </button>
-              </div>
+              <p className="selected-category-label">
+                Categoria: <strong>{category}</strong>
+              </p>
             )}
             <div className="summary-heading">
-              <h2>Il periodo in breve</h2>
+              <h2 tabIndex={-1}>Il periodo in breve</h2>
               <span>
                 {from} — {to} · {currency}
               </span>
@@ -597,7 +617,7 @@ export default function Movements({
           />
 
           <MovementInsights
-            movements={periodMovements}
+            movements={filtered}
             selectedCategory={category}
             hidden={hidden}
             currency={currency}
