@@ -42,6 +42,7 @@ for (const width of [320, 650, 960, 1440])
     cloud.remote = s;
     await page.getByRole("button", { name: "Accedi o crea account" }).click();
     await signIn(page);
+    await page.locator(".movement-filter-panel > summary").click();
     await page.getByLabel("Al", { exact: true }).fill("2025-03-31");
     const comparison = page.locator(".content-card").filter({
       has: page.getByRole("heading", {
@@ -106,6 +107,7 @@ for (const width of [320, 650, 960, 1440])
       return a.top < b.bottom && a.bottom > b.top;
     });
     expect(aligned).toBe(true);
+    await page.locator(".movement-filter-panel > summary").click();
     expect(
       await page
         .getByLabel("Dal", { exact: true })
@@ -118,7 +120,7 @@ for (const width of [320, 650, 960, 1440])
         fullPage: true,
       });
   });
-test("offline PWA retains only shell and synthetic demo; no financial/token cache", async ({
+test("offline PWA retains login shell without demo or financial/token cache", async ({
   page,
   context,
 }) => {
@@ -136,9 +138,12 @@ test("offline PWA retains only shell and synthetic demo; no financial/token cach
   });
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Prova con dati di esempio" }).click();
   await expect(
-    page.getByRole("heading", { name: "Il tuo bilancio, in chiaro." }),
+    page.getByRole("button", { name: "Prova con dati di esempio" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Accedi o crea account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Accedi al tuo bilancio" }),
   ).toBeVisible();
   const urls = await page.evaluate(async () =>
     (

@@ -117,12 +117,14 @@ test("un blocco email mostra errore, non una registrazione riuscita", async ({
     0,
   );
 });
-test("link di conferma pulisce URL e chiede login, anche dopo una demo", async ({
+test("link di conferma pulisce URL e chiede login, senza aprire dati dimostrativi", async ({
   page,
 }) => {
   const cloud = await mockCloud(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Prova con dati di esempio" }).click();
+  await expect(
+    page.getByRole("button", { name: "Prova con dati di esempio" }),
+  ).toHaveCount(0);
   await page.goto(
     "/#access_token=test-only&refresh_token=not-real&type=signup",
   );

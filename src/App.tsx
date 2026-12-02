@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BookOpen,
   ChartNoAxesCombined,
   ArrowLeftRight,
   Wallet,
@@ -21,7 +20,6 @@ import { uid, today, type Store, type Asset, type Movement } from "./model";
 import { isStore } from "./validation";
 import {
   emptyBilancio,
-  demoBilancio,
   accountBalance,
   newAccount,
   amount,
@@ -50,7 +48,7 @@ export default function App({
   authReturn?: "signin" | "expired" | null;
 }) {
   const [store, setStore] = useState<Store>(emptyBilancio),
-    [mode, setMode] = useState<"welcome" | "auth" | "demo" | "personal">(
+    [mode, setMode] = useState<"welcome" | "auth" | "personal">(
       authReturn ? "auth" : "welcome",
     ),
     [page, setPage] = useState<Page>("Bilancio"),
@@ -100,10 +98,6 @@ export default function App({
     if (busy.current) throw Error("Attendi il salvataggio in corso.");
     if (!isStore(next))
       throw Error("Dati non validi. Nessuna modifica salvata.");
-    if (mode === "demo") {
-      setStore(next);
-      return;
-    }
     if (locked) throw Error("Ricarica prima i dati online.");
     busy.current = true;
     setStatus("saving");
@@ -150,11 +144,7 @@ export default function App({
   async function commit(next: Store) {
     await save(next);
     close();
-    setNotice(
-      mode === "demo"
-        ? "Modifica nella demo, non salvata online."
-        : "Modifica salvata online.",
-    );
+    setNotice("Modifica salvata online.");
   }
   function logout() {
     generation.current++;
@@ -213,7 +203,13 @@ export default function App({
       <header className="bb-header">
         <div className="bb-header-inner">
           <button className="bb-brand" onClick={() => setPage("Bilancio")}>
-            <BookOpen size={23} />
+            <img
+              className="bb-logo"
+              src={`${import.meta.env.BASE_URL}icon.svg`}
+              width="36"
+              height="36"
+              alt=""
+            />
             <span>
               bau<strong>Bilancio</strong>
             </span>
@@ -228,7 +224,7 @@ export default function App({
                       : status === "saving"
                         ? "Salvataggio…"
                         : "Non salvato"
-                    : "Demo · solo in memoria"}
+                    : ""}
                 </span>
                 <button
                   className="icon-btn"
@@ -275,15 +271,6 @@ export default function App({
               <button className="primary" onClick={() => setMode("auth")}>
                 Accedi o crea account
               </button>
-              <button
-                className="secondary"
-                onClick={() => {
-                  setStore(demoBilancio());
-                  setMode("demo");
-                }}
-              >
-                Prova con dati di esempio
-              </button>
               <small>
                 Firebase · archivio privato · nessun collegamento bancario
               </small>
@@ -317,20 +304,6 @@ export default function App({
             </nav>
           )}
           <main className="bb-main">
-            {mode === "demo" && (
-              <div className="bb-demo">
-                <span>Dati dimostrativi, separati dal tuo archivio.</span>
-                <button
-                  className="text-button"
-                  onClick={() => {
-                    setStore(emptyBilancio());
-                    setMode("auth");
-                  }}
-                >
-                  Accedi al mio bilancio →
-                </button>
-              </div>
-            )}
             {notice && (
               <div className="bb-notice" role="status">
                 <span>{notice}</span>

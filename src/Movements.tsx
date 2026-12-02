@@ -1,3 +1,4 @@
+import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
@@ -108,6 +109,15 @@ export default function Movements({
     );
     onSave(next);
   }
+  const activeFilters = [
+    search,
+    account,
+    kind,
+    category,
+    from,
+    to,
+    currency !== "EUR" ? currency : "",
+  ].filter(Boolean).length;
   const max = Math.max(0, Math.ceil(filtered.length / 40) - 1),
     current = Math.min(page, max);
   return (
@@ -115,112 +125,129 @@ export default function Movements({
       <section className="card content-card movement-tools">
         <div className="section-heading">
           <div>
-            <h2>Entrate e spese, senza confusione</h2>
+            <h2>Importazione e filtri</h2>
             <p>
-              I saldi dei conti includono anche trasferimenti e operazioni da
-              verificare. Trasferimenti e operazioni da verificare sono esclusi
-              dalle entrate e spese.
+              {view === "insights"
+                ? "Entrate e spese nette, senza trasferimenti e operazioni da verificare."
+                : "Tutte le operazioni, con categorie e dettagli modificabili."}
             </p>
           </div>
-          <button className="primary" onClick={onImport}>
+          <button className="secondary" onClick={onImport}>
             Importa Excel Fideuram
           </button>
         </div>
-        <div className="movement-filters" onChange={() => setPage(0)}>
-          <label>
-            Cerca
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Descrizione, categoria, importo"
-            />
-          </label>
-          <label>
-            Conto
-            <select
-              value={account}
-              onChange={(e) => setAccount(e.target.value)}
-            >
-              <option value="">Tutti i conti</option>
-              {store.assets.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Tipo
-            <select value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="">Tutti i tipi</option>
-              {Object.entries(movementKinds).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Categoria
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">Tutte le categorie</option>
-              {[...new Set(store.movements.map(categoryOf))].sort().map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Dal
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </label>
-          <label>
-            Al
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </label>
-          <label>
-            Valuta
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-            >
-              {[
-                ...new Set(["EUR", ...store.movements.map((m) => m.currency)]),
-              ].map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {from && to && from > to && (
-          <p role="alert">La data iniziale deve precedere quella finale.</p>
-        )}
-        <button
-          className="secondary"
-          type="button"
-          onClick={() => {
-            setSearch("");
-            setAccount("");
-            setKind("");
-            setCategory("");
-            setFrom("");
-            setTo("");
-            setCurrency("EUR");
-            setPage(0);
-          }}
-        >
-          Azzera filtri
-        </button>
+        <details className="movement-filter-panel">
+          <summary>
+            <span>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              Filtri{" "}
+              <span className="filter-count">
+                {activeFilters ? `${activeFilters} attivi` : "Nessuno attivo"}
+              </span>
+            </span>
+            <span className="filter-currency">{currency}</span>
+          </summary>
+          <div className="movement-filters" onChange={() => setPage(0)}>
+            <label>
+              Cerca
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Descrizione, categoria, importo"
+              />
+            </label>
+            <label>
+              Conto
+              <select
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+              >
+                <option value="">Tutti i conti</option>
+                {store.assets.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="">Tutti i tipi</option>
+                {Object.entries(movementKinds).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Categoria
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">Tutte le categorie</option>
+                {[...new Set(store.movements.map(categoryOf))]
+                  .sort()
+                  .map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Dal
+              <input
+                type="date"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              Al
+              <input
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+            <label>
+              Valuta
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+              >
+                {[
+                  ...new Set([
+                    "EUR",
+                    ...store.movements.map((m) => m.currency),
+                  ]),
+                ].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {from && to && from > to && (
+            <p role="alert">La data iniziale deve precedere quella finale.</p>
+          )}
+          <button
+            className="secondary"
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setAccount("");
+              setKind("");
+              setCategory("");
+              setFrom("");
+              setTo("");
+              setCurrency("EUR");
+              setPage(0);
+            }}
+          >
+            Azzera filtri
+          </button>
+        </details>
       </section>
       {view === "insights" && (
         <>
@@ -298,6 +325,9 @@ export default function Movements({
             onCategory={(c) => {
               setCategory(c);
               setPage(0);
+              document
+                .querySelector<HTMLDetailsElement>(".movement-filter-panel")
+                ?.setAttribute("open", "");
             }}
           />
         </>
@@ -310,7 +340,10 @@ export default function Movements({
             restano prioritarie nelle importazioni successive.
           </p>
           {filtered.slice(current * 40, (current + 1) * 40).map((m) => (
-            <article className="movement-row" key={m.id}>
+            <article
+              className={`movement-row${onEdit ? " has-edit" : ""}`}
+              key={m.id}
+            >
               <div>
                 <small>
                   {m.date.split("-").reverse().join("/")} ·{" "}
@@ -337,10 +370,12 @@ export default function Movements({
               <strong>{format(m.amount)}</strong>
               {onEdit && (
                 <button
-                  className="secondary movement-edit"
+                  className="movement-edit icon-btn"
+                  aria-label="Modifica movimento"
+                  title="Modifica movimento"
                   onClick={() => onEdit(m)}
                 >
-                  Modifica movimento
+                  <Pencil size={17} aria-hidden="true" />
                 </button>
               )}
               <label>
@@ -381,25 +416,27 @@ export default function Movements({
               la ricerca.
             </p>
           )}
-          <div className="form-actions">
-            <button
-              className="secondary"
-              disabled={!current}
-              onClick={() => setPage(current - 1)}
-            >
-              Precedenti
-            </button>
-            <span>
-              Pagina {current + 1} di {max + 1}
-            </span>
-            <button
-              className="secondary"
-              disabled={current >= max}
-              onClick={() => setPage(current + 1)}
-            >
-              Successivi
-            </button>
-          </div>
+          {max > 0 && (
+            <div className="form-actions">
+              <button
+                className="secondary"
+                disabled={!current}
+                onClick={() => setPage(current - 1)}
+              >
+                Precedenti
+              </button>
+              <span>
+                Pagina {current + 1} di {max + 1}
+              </span>
+              <button
+                className="secondary"
+                disabled={current >= max}
+                onClick={() => setPage(current + 1)}
+              >
+                Successivi
+              </button>
+            </div>
+          )}
         </section>
       )}
       {view === "register" && store.imports.length > 0 && (
