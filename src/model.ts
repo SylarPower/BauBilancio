@@ -44,6 +44,8 @@ export type Asset = {
   details: Record<string, string>;
 };
 export type Movement = {
+  manualEdited?: boolean;
+  transferId?: string;
   category?: string;
   movementKind?: "income" | "expense" | "transfer" | "review";
   categoryOrigin?: "manual" | "bank" | "history";
@@ -67,6 +69,16 @@ export type Movement = {
   performanceFlow?: string;
 };
 export type Store = {
+  bilancioVersion?: 1;
+  customCategories?: string[];
+  rules?: {
+    id: string;
+    contains: string;
+    category: string;
+    kind: "income" | "expense" | "transfer" | "review";
+    accountId?: string;
+  }[];
+
   assets: Asset[];
   movements: Movement[];
   imports: {

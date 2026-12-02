@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { classify } from "./bilancio";
 import { suggestClassification } from "./movement-categories";
 import {
   fingerprint,
@@ -23,7 +24,7 @@ export type BankRow = {
 export type BankPreview = BankRow & {
   id: string;
   doubt: boolean;
-  action: "new" | "update" | "unchanged" | "excluded";
+  action: "new" | "update" | "unchanged" | "excluded" | "conflict";
   matchId?: string;
   reason: string;
 };
@@ -179,6 +180,12 @@ export async function previewFideuram(
       (m) => m.assetId === destination && m.id === id,
     );
     let error = r.error;
+    if (
+      store.bilancioVersion === 1 &&
+      r.currency !== (target.details.currency || "EUR")
+    )
+      error =
+        "Valuta diversa dal conto: scegli o crea un conto nella valuta corretta.";
     if (candidates.length > 1)
       error =
         "Più movimenti esistenti con la stessa identità: aggiornamento bloccato";
@@ -197,9 +204,11 @@ export async function previewFideuram(
     const action: BankPreview["action"] = error
       ? "excluded"
       : existing
-        ? unchanged
-          ? "unchanged"
-          : "update"
+        ? existing.manualEdited
+          ? "conflict"
+          : unchanged
+            ? "unchanged"
+            : "update"
         : "new";
     const doubt =
       !error &&
@@ -288,7 +297,15 @@ export function applyFideuram(
   mode: "merge" | "replace",
   allow: boolean,
   importId: string,
+  decisions: Record<string, "keep" | "overwrite"> = {},
 ) {
+  if (
+    mode === "replace" &&
+    store.movements.some((m) => m.assetId === destination && m.transferId)
+  )
+    throw Error(
+      "Il conto contiene trasferimenti collegati: elimina prima le coppie dalla gestione movimenti, poi ripeti la sostituzione. Gli altri conti non sono stati modificati.",
+    );
   const accepted = preview.filter((r) => !r.error && (!r.doubt || allow));
   if (!accepted.length)
     throw Error("Nessuna operazione valida. Nessun dato modificato.");
@@ -296,6 +313,8 @@ export function applyFideuram(
     throw Error(
       "Sostituzione bloccata: risolvi tutte le righe escluse o dubbie del conto. Nessun movimento cancellato.",
     );
+  if (preview.some((r) => r.action === "conflict" && !decisions[r.id]))
+    throw Error("Scegli come risolvere ogni conflitto.");
   const next = structuredClone(store);
   if (mode === "replace")
     next.movements = next.movements.filter((m) => m.assetId !== destination);
@@ -303,13 +322,34 @@ export function applyFideuram(
     const index = next.movements.findIndex(
       (m) => m.id === (row.matchId || row.id),
     );
+    if (mode === "merge" && row.action === "conflict" && !decisions[row.id])
+      throw Error("Scegli come risolvere ogni conflitto.");
+    if (row.action === "conflict" && decisions[row.id] === "keep") {
+      const kept = store.movements.find((m) => m.id === row.matchId)!;
+      if (mode === "replace") next.movements.push(structuredClone(kept));
+      continue;
+    }
     if (mode === "merge" && row.action === "unchanged") continue;
     const movement = fideuramMovement(
       row,
       destination,
       importId,
-      store.movements,
+      row.action === "conflict" && decisions[row.id] === "overwrite"
+        ? store.movements.filter((m) => m.id !== row.matchId)
+        : store.movements,
     );
+    if (row.action === "conflict" && decisions[row.id] === "overwrite") {
+      movement.id = row.matchId || row.id;
+      movement.manualEdited = false;
+    }
+    if (
+      store.bilancioVersion === 1 &&
+      movement.categoryOrigin !== "manual" &&
+      (store.rules || []).length
+    ) {
+      const ruled = classify(store, movement);
+      if (ruled.categoryOrigin === "history") Object.assign(movement, ruled);
+    }
     if (index < 0) next.movements.push(movement);
     else next.movements[index] = movement;
   }

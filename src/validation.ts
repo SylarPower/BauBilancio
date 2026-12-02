@@ -32,6 +32,73 @@ export function isStore(input: unknown): input is Store {
       !Array.isArray(s.imports)
     )
       return false;
+    if (s.bilancioVersion !== undefined && s.bilancioVersion !== 1)
+      return false;
+    if (
+      s.customCategories !== undefined &&
+      (!Array.isArray(s.customCategories) ||
+        s.customCategories.length > 200 ||
+        !s.customCategories.every((c) => text(c, 100) && c.trim()))
+    )
+      return false;
+    if (
+      s.rules !== undefined &&
+      (!Array.isArray(s.rules) ||
+        s.rules.length > 200 ||
+        !s.rules.every(
+          (r) =>
+            r &&
+            text(r.id, 120) &&
+            text(r.contains, 200) &&
+            r.contains.trim() &&
+            text(r.category, 100) &&
+            ["income", "expense", "transfer", "review"].includes(r.kind) &&
+            (r.accountId === undefined ||
+              s.assets.some((a) => a.id === r.accountId)),
+        ))
+    )
+      return false;
+    if (
+      s.bilancioVersion === 1 &&
+      s.assets.some((a) => a.category !== "cash" || a.valuations.length > 0)
+    )
+      return false;
+    if (s.bilancioVersion === 1) {
+      if (
+        s.assets.some(
+          (a) =>
+            !currencies.includes(a.details?.currency) ||
+            (a.details.openingAmount !== undefined &&
+              (!decimal(a.details.openingAmount) ||
+                !date(a.details.openingDate))) ||
+            (a.details.openingDate !== undefined &&
+              a.details.openingAmount === undefined),
+        )
+      )
+        return false;
+      const mids = new Set(s.movements.map((m) => m.id));
+      if (mids.size !== s.movements.length) return false;
+      const pairs = new Map<string, typeof s.movements>();
+      for (const m of s.movements) {
+        if (
+          m.currency !==
+          s.assets.find((a) => a.id === m.assetId)?.details.currency
+        )
+          return false;
+        if (m.transferId)
+          pairs.set(m.transferId, [...(pairs.get(m.transferId) || []), m]);
+      }
+      for (const pair of pairs.values())
+        if (
+          pair.length !== 2 ||
+          pair[0].assetId === pair[1].assetId ||
+          pair[0].currency !== pair[1].currency ||
+          pair[0].date !== pair[1].date ||
+          !new Decimal(pair[0].amount).add(pair[1].amount).isZero() ||
+          pair.some((m) => m.movementKind !== "transfer")
+        )
+          return false;
+    }
     const ids = new Set<string>();
     for (const a of s.assets) {
       if (
@@ -105,6 +172,9 @@ export function isStore(input: unknown): input is Store {
           decimal(m.amount) &&
           currencies.includes(m.currency) &&
           text(m.description, 2000) &&
+          (m.manualEdited === undefined ||
+            typeof m.manualEdited === "boolean") &&
+          (m.transferId === undefined || text(m.transferId, 120)) &&
           (m.category === undefined || text(m.category, 100)) &&
           (m.movementKind === undefined ||
             ["income", "expense", "transfer", "review"].includes(

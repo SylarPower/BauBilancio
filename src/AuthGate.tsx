@@ -86,7 +86,7 @@ export default function AuthGate({
         ))}
       </div>
       <h2>
-        {view === "signin" ? "Accedi al tuo patrimonio" : "Crea il tuo account"}
+        {view === "signin" ? "Accedi al tuo bilancio" : "Crea il tuo account"}
       </h2>
       <p>
         {view === "signin"
@@ -94,9 +94,9 @@ export default function AuthGate({
           : "Un account gratuito, un archivio privato. Conferma la tua email prima di accedere."}
       </p>
       <p className="auth-help">
-        Nuovo accesso Firebase: gli account Supabase precedenti non vengono
-        trasferiti. Se non hai ancora un account Firebase BauPatrimonio, scegli
-        Crea account. I vecchi dati non vengono cancellati.
+        Gli account Firebase già usati su bauPatrimonio restano validi. Nessuna
+        cancellazione o migrazione automatica dei dati finanziari al primo
+        accesso.
       </p>
       {!pending && (
         <form

@@ -1,6 +1,6 @@
 {
-  "name": "BauPatrimonio",
-  "short_name": "BauPatrimonio",
+  "name": "bauBilancio",
+  "short_name": "bauBilancio",
   "lang": "it",
   "start_url": "./",
   "display": "standalone",
