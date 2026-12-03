@@ -241,6 +241,30 @@ export default function App({
     close();
     setNotice("Modifica salvata online.");
   }
+  // Bulk apply persists only the selected rows; unrelated inline drafts stay unsaved.
+  async function applySelected(next: Store, ids: string[]) {
+    const chosen = new Set(ids),
+      pending = draft;
+    const rows = new Map(next.movements.map((m) => [m.id, m]));
+    const persisted = {
+      ...savedStore,
+      movements: savedStore.movements.map((m) =>
+        chosen.has(m.id) ? rows.get(m.id) || m : m,
+      ),
+    };
+    await save(persisted, true);
+    if (pending) {
+      const remaining = {
+        ...persisted,
+        movements: pending.movements.map((m) =>
+          chosen.has(m.id) ? rows.get(m.id) || m : m,
+        ),
+      };
+      if (JSON.stringify(remaining) !== JSON.stringify(persisted))
+        setDraft(remaining);
+    }
+    setNotice("Modifiche ai selezionati salvate online.");
+  }
   function logout() {
     if (
       draft &&
@@ -543,6 +567,8 @@ export default function App({
                       filterStore={savedStore}
                       hidden={hidden}
                       onSave={update}
+                      onApply={applySelected}
+                      applyingDisabled={locked}
                       onImport={() =>
                         draft
                           ? setNotice(
