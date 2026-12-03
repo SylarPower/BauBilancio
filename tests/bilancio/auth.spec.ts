@@ -112,7 +112,9 @@ test("un blocco email mostra errore, non una registrazione riuscita", async ({
     .locator(".auth-card form")
     .getByRole("button", { name: "Crea account", exact: true })
     .click();
-  await expect(page.getByRole("alert")).toContainText("Troppe richieste");
+  await expect(page.getByRole("alert")).toContainText(
+    "Quota del servizio esaurita",
+  );
   await expect(page.getByRole("button", { name: "Vai ad Accedi" })).toHaveCount(
     0,
   );

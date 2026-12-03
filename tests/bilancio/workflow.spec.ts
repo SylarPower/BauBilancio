@@ -62,7 +62,7 @@ test("classification draft does not write until floating save; survives navigati
   );
   await page
     .getByRole("navigation")
-    .getByRole("button", { name: "Bilancio", exact: true })
+    .getByRole("button", { name: "Dashboard", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "Salva modifiche", exact: true }),
@@ -74,7 +74,8 @@ test("classification draft does not write until floating save; survives navigati
   expect(cloud.writes).toBe(writes + 1);
   expect(
     cloud.document?.movements.filter(
-      (m) => m.category === "Affitto o mutuo" || m.category === "Affitto o mutuo",
+      (m) =>
+        m.category === "Affitto o mutuo" || m.category === "Affitto o mutuo",
     ),
   ).toHaveLength(2);
 });
@@ -120,9 +121,9 @@ for (const width of [320, 390, 1440])
     await page.keyboard.press("Escape");
     await page
       .getByRole("navigation")
-      .getByRole("button", { name: "Bilancio", exact: true })
+      .getByRole("button", { name: "Dashboard", exact: true })
       .click();
-    await expect(page.getByLabel("Raggruppa per")).toHaveValue("month");
+    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
     await expect(page.locator(".overview-chart svg")).toBeVisible();
     await page.getByLabel("Raggruppa per").selectOption("year");
     await expect(page.locator(".overview-chart svg")).toBeVisible();
@@ -185,13 +186,54 @@ test("transfer is a category, direction types use Uscita and legacy trip labels 
   expect(
     cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
   ).toHaveLength(1);
-  await row
-    .getByLabel("Categoria del movimento")
-    .selectOption("Viaggi");
+  await row.getByLabel("Categoria del movimento").selectOption("Viaggi");
   await page
     .getByRole("button", { name: "Salva modifiche", exact: true })
     .click();
   expect(
     cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
   ).toHaveLength(0);
+});
+
+test("legacy migration then incremental category save survives reload without resending archive", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  const commits: any[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("documents:commit"))
+      commits.push(request.postDataJSON());
+  });
+  const row = page.locator(".movement-row").first();
+  await row.getByLabel("Categoria del movimento").selectOption("Shopping");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+  expect(commits[0].writes[0].update.fields.storageVersion.integerValue).toBe(
+    "2",
+  );
+  await row.getByLabel("Categoria del movimento").selectOption("Casa");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+  const write = commits[1].writes[0];
+  expect(write.updateMask.fieldPaths).toHaveLength(2);
+  expect(write.update.fields.payload).toBeUndefined();
+  expect(JSON.stringify(write).length).toBeLessThan(
+    JSON.stringify(commits[0].writes[0]).length / 5,
+  );
+  const expected = structuredClone(cloud.document);
+  await page.reload();
+  await expect(page.locator(".bb-save-state")).toHaveText("Salvato online");
+  expect(cloud.document).toEqual(expected);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  await expect(
+    page.locator(".movement-row").first().getByLabel("Categoria del movimento"),
+  ).toHaveValue("Casa");
+  expect(cloud.writes).toBe(2);
 });

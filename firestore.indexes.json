@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "vaults", "fieldPath": "payload", "indexes": [] },
+    { "collectionGroup": "vaults", "fieldPath": "records", "indexes": [] }
+  ]
+}

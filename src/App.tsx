@@ -1,3 +1,4 @@
+import Toast from "./Toast";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChartNoAxesCombined,
@@ -46,9 +47,9 @@ import {
 } from "./movement-categories";
 import Movements from "./Movements";
 import FideuramImporter from "./FideuramImporter";
-type Page = "Bilancio" | "Movimenti" | "Conti e categorie";
+type Page = "Dashboard" | "Movimenti" | "Conti e categorie";
 const nav = [
-  { name: "Bilancio" as Page, icon: ChartNoAxesCombined },
+  { name: "Dashboard" as Page, icon: ChartNoAxesCombined },
   { name: "Movimenti" as Page, icon: ArrowLeftRight },
   { name: "Conti e categorie" as Page, icon: Wallet },
 ];
@@ -61,7 +62,7 @@ export default function App({
     [mode, setMode] = useState<"welcome" | "auth" | "personal">(
       authReturn ? "auth" : "welcome",
     ),
-    [page, setPage] = useState<Page>("Bilancio"),
+    [page, setPage] = useState<Page>("Dashboard"),
     [modal, setModal] = useState(""),
     [editing, setEditing] = useState<Movement>(),
     [account, setAccount] = useState<Asset>(),
@@ -313,7 +314,7 @@ export default function App({
     <>
       <header className="bb-header">
         <div className="bb-header-inner">
-          <button className="bb-brand" onClick={() => setPage("Bilancio")}>
+          <button className="bb-brand" onClick={() => setPage("Dashboard")}>
             <img
               className="bb-logo"
               src={`${import.meta.env.BASE_URL}icon.svg`}
@@ -444,30 +445,6 @@ export default function App({
             </nav>
           )}
           <main className="bb-main" data-page={page}>
-            {notice && (
-              <div className="bb-notice" role="status">
-                <span>{notice}</span>
-                <button
-                  className="icon-btn"
-                  aria-label="Chiudi messaggio"
-                  onClick={() => setNotice("")}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            )}
-            {error && (
-              <div role="alert" className="bb-error">
-                <p>{error}</p>
-                <button
-                  className="secondary"
-                  disabled={status === "saving"}
-                  onClick={reload}
-                >
-                  Ricarica dati online
-                </button>
-              </div>
-            )}
             {legacy ? (
               <section className="card content-card bb-legacy">
                 <h1>Da bauPatrimonio a bauBilancio</h1>
@@ -503,20 +480,20 @@ export default function App({
                 <div className="bb-page-heading">
                   <div>
                     <div className="eyebrow">
-                      {page === "Bilancio"
+                      {page === "Dashboard"
                         ? "IL TUO MESE, IN CHIARO"
                         : page === "Movimenti"
                           ? "IL TUO REGISTRO QUOTIDIANO"
                           : "UNA STRUTTURA SEMPLICE"}
                     </div>
                     <h1>
-                      {page === "Bilancio"
+                      {page === "Dashboard"
                         ? "Il tuo bilancio, in chiaro."
                         : page === "Movimenti"
                           ? "I tuoi movimenti"
                           : "Conti e categorie"}
                     </h1>
-                    {page !== "Bilancio" && (
+                    {page !== "Dashboard" && (
                       <p>
                         {page === "Movimenti"
                           ? "Cerca, correggi e importa le operazioni."
@@ -550,7 +527,7 @@ export default function App({
                   </section>
                 )}
                 <fieldset className="online-workspace" disabled={locked}>
-                  {(page === "Bilancio" || page === "Movimenti") && (
+                  {(page === "Dashboard" || page === "Movimenti") && (
                     <Movements
                       key={page}
                       store={store}
@@ -573,7 +550,7 @@ export default function App({
                         setEditing(m);
                         setModal("movement");
                       }}
-                      view={page === "Bilancio" ? "insights" : "register"}
+                      view={page === "Dashboard" ? "insights" : "register"}
                       catalog={catalog}
                     />
                   )}
@@ -708,6 +685,26 @@ export default function App({
               className="workspace-floating-actions"
               id="workspace-floating-actions"
             >
+              {notice && (
+                <Toast
+                  key={notice}
+                  message={notice}
+                  onClose={() => setNotice("")}
+                />
+              )}
+              {error && !modal && (
+                <div role="alert" className="bb-error">
+                  <p>{error}</p>
+                  <button
+                    className="secondary"
+                    disabled={status === "saving"}
+                    onClick={reload}
+                  >
+                    Ricarica dati online
+                  </button>
+                </div>
+              )}
+
               {draft && (
                 <aside
                   className="draft-save-bar"

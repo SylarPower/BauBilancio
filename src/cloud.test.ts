@@ -74,7 +74,10 @@ it("coda salva con updateTime atomico e revisioni crescenti", async () => {
     json(commit(7)),
   );
   await cloudOpen("a", "b");
-  await Promise.all([cloudSave(empty()), cloudSave(empty())]);
+  await Promise.all([
+    cloudSave({ ...empty(), customCategories: ["Uno"] }),
+    cloudSave({ ...empty(), customCategories: ["Due"] }),
+  ]);
   const a = JSON.parse(f.mock.calls[3][1].body).writes[0],
     b = JSON.parse(f.mock.calls[4][1].body).writes[0];
   expect(a.currentDocument).toEqual({ updateTime: "rev-5" });
@@ -89,8 +92,12 @@ it("conflitto blocca scritture successive", async () => {
     json({ error: { status: "FAILED_PRECONDITION" } }, 409),
   );
   await cloudOpen("a", "b");
-  await expect(cloudSave(empty())).rejects.toThrow("Conflitto");
-  await expect(cloudSave(empty())).rejects.toThrow("interrotto");
+  await expect(
+    cloudSave({ ...empty(), customCategories: ["Test"] }),
+  ).rejects.toThrow("Conflitto");
+  await expect(
+    cloudSave({ ...empty(), customCategories: ["Test"] }),
+  ).rejects.toThrow("interrotto");
   expect(f).toHaveBeenCalledTimes(4);
   expect(cloudActive()).toBe(false);
 });
@@ -317,4 +324,108 @@ it("revoked access is removed instead of endlessly attempting restore", async ()
   mock(json({ error: { message: "TOKEN_EXPIRED" } }, 400));
   await expect(cloudRestore()).rejects.toThrow();
   expect(cloudHasSession()).toBe(false);
+});
+
+it("unchanged data and concurrent identical snapshots do not add database writes", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  const document = await cloudOpen("a", "b");
+  await cloudSave(document);
+  expect(f).toHaveBeenCalledTimes(3);
+  const next = { ...document, customCategories: ["Prova"] };
+  await Promise.all([cloudSave(next), cloudSave(next)]);
+  expect(f).toHaveBeenCalledTimes(4);
+  expect(cloudActive()).toBe(true);
+});
+it("local validation failure keeps loaded revision usable", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  await cloudOpen("a", "b");
+  await expect(cloudSave({ ...empty(), createdAt: "invalid" })).rejects.toThrow(
+    "non validi",
+  );
+  expect(cloudActive()).toBe(true);
+  await cloudSave({ ...empty(), customCategories: ["Prova"] });
+  expect(f).toHaveBeenCalledTimes(4);
+});
+for (const [status, code, message] of [
+  [429, "RESOURCE_EXHAUSTED", "Quota"],
+  [401, "UNAUTHENTICATED", "Sessione"],
+  [400, "INVALID_ARGUMENT", "formato"],
+  [503, "UNAVAILABLE", "temporaneamente"],
+] as const)
+  it(`save reports ${code} without retrying or claiming success`, async () => {
+    const f = mock(
+      json(login),
+      json(user),
+      json(saved()),
+      json({ error: { status: code, message: "backend detail" } }, status),
+    );
+    await cloudOpen("a", "b");
+    await expect(
+      cloudSave({ ...empty(), customCategories: ["Prova"] }),
+    ).rejects.toThrow(message);
+    expect(f).toHaveBeenCalledTimes(4);
+    expect(cloudActive()).toBe(false);
+  });
+
+import { recordFields } from "./cloud-records";
+import { emptyBilancio, newAccount } from "./bilancio";
+it("v2 read followed by one correction sends only changed movement and revision with original updateTime", async () => {
+  const s = emptyBilancio();
+  s.assets = [newAccount("Test", "", "EUR", "", "")];
+  s.movements = [
+    {
+      id: "synthetic",
+      assetId: s.assets[0].id,
+      date: "2026-02-10",
+      amount: "-7",
+      currency: "EUR",
+      description: "Example",
+      category: "Alimentari",
+      movementKind: "expense",
+    },
+  ];
+  const fields = { ...recordFields(s), revision: { integerValue: "8" } };
+  const f = mock(
+    json(login),
+    json(user),
+    json({ fields, updateTime: "rev-8" }),
+    json(commit(9)),
+  );
+  expect(await cloudOpen("a", "b")).toEqual(s);
+  s.movements[0].category = "Shopping";
+  await cloudSave(s);
+  expect(f).toHaveBeenCalledTimes(4);
+  const write = JSON.parse(f.mock.calls[3][1].body).writes[0];
+  expect(write.currentDocument).toEqual({ updateTime: "rev-8" });
+  expect(write.updateMask.fieldPaths).toHaveLength(2);
+  expect(write.updateMask.fieldPaths).toContain("revision");
+  expect(write.update.fields.payload).toBeUndefined();
+  expect(write.update.fields.records.mapValue.fields.assets).toBeUndefined();
+  expect(write.update.fields.revision.integerValue).toBe("9");
+});
+it("legacy archive is migrated only at explicit changed save, atomically with revision", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  const s = await cloudOpen("a", "b");
+  expect(f).toHaveBeenCalledTimes(3);
+  await cloudSave({ ...s, customCategories: ["Test"] });
+  const write = JSON.parse(f.mock.calls[3][1].body).writes[0];
+  expect(write.update.fields.storageVersion.integerValue).toBe("2");
+  expect(write.updateMask.fieldPaths).toEqual([
+    "storageVersion",
+    "payload",
+    "records",
+    "revision",
+  ]);
+});
+it("future storage versions fail closed instead of treating them as legacy", async () => {
+  mock(
+    json(login),
+    json(user),
+    json({
+      ...saved(),
+      fields: { ...saved().fields, storageVersion: { integerValue: "3" } },
+    }),
+  );
+  await expect(cloudOpen("a", "b")).rejects.toThrow("leggere");
+  expect(cloudActive()).toBe(false);
 });

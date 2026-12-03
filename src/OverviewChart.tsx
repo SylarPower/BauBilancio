@@ -11,7 +11,7 @@ export default function OverviewChart({
   hidden: boolean;
   currency: string;
 }) {
-  const [period, setPeriod] = useState("month");
+  const [period, setPeriod] = useState("day");
   const totals = new Map<string, { income: Decimal; expense: Decimal }>();
   for (const m of movements) {
     const k = kindOf(m);
@@ -27,6 +27,20 @@ export default function OverviewChart({
     if (k === "income") v.income = v.income.add(m.amount);
     else v.expense = v.expense.sub(m.amount);
     totals.set(key, v);
+  }
+  // Daily columns use calendar spacing, including dates with no recorded operations.
+  if (period === "day" && totals.size) {
+    const dates = [...totals.keys()].sort();
+    const end = new Date(dates.at(-1)! + "T12:00:00Z");
+    const cursor = new Date(dates[0] + "T12:00:00Z");
+    // Bound work for long archives; complete raw values remain in the table.
+    cursor.setTime(Math.max(cursor.getTime(), end.getTime() - 365 * 86400000));
+    while (cursor <= end) {
+      const key = cursor.toISOString().slice(0, 10);
+      if (!totals.has(key))
+        totals.set(key, { income: new Decimal(0), expense: new Decimal(0) });
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
   }
   const all = [...totals].sort(([a], [b]) => a.localeCompare(b)),
     shown = all.slice(-36);
@@ -47,8 +61,8 @@ export default function OverviewChart({
     { length: Math.round((hi - lo) / step) + 1 },
     (_, i) => lo + i * step,
   );
-  const width = shown.length === 1 ? 360 : Math.max(640, shown.length * 48);
-  const left = shown.length === 1 ? 58 : 76,
+  const width = shown.length <= 7 ? 360 : Math.max(640, shown.length * 48);
+  const left = shown.length <= 7 ? 58 : 76,
     right = width - 28,
     top = 32,
     bottom = 244;
@@ -87,7 +101,12 @@ export default function OverviewChart({
         <div>
           <span className="eyebrow">IL QUADRO GENERALE</span>
           <h2>Entrate e uscite nel tempo</h2>
-          <p>Flussi netti · {currency}</p>
+          <p>
+            {period === "day"
+              ? "Flussi giornalieri, non cumulati"
+              : "Flussi netti"}{" "}
+            · {currency}
+          </p>
         </div>
         <label>
           Raggruppa per
@@ -117,7 +136,7 @@ export default function OverviewChart({
             tabIndex={0}
           >
             <svg
-              style={{ minWidth: shown.length === 1 ? undefined : width }}
+              style={{ minWidth: shown.length <= 7 ? undefined : width }}
               className={`monthly-chart overview-svg ${shown.length === 1 ? "single-period" : ""}`}
               viewBox={`0 0 ${width} 290`}
               role="img"
@@ -206,18 +225,46 @@ export default function OverviewChart({
                     </>
                   )}
 
-                  <polyline
-                    fill="none"
-                    stroke={j ? "var(--negative)" : "var(--positive)"}
-                    strokeWidth="3"
-                    points={shown
-                      .map(
-                        ([, v], i) =>
-                          `${x(i)},${y((key === "expense" ? v[key].neg() : v[key]).toNumber())}`,
-                      )
-                      .join(" ")}
-                  />
+                  {period !== "day" && (
+                    <polyline
+                      fill="none"
+                      stroke={j ? "var(--negative)" : "var(--positive)"}
+                      strokeWidth="3"
+                      points={shown
+                        .map(
+                          ([, v], i) =>
+                            `${x(i)},${y((key === "expense" ? v[key].neg() : v[key]).toNumber())}`,
+                        )
+                        .join(" ")}
+                    />
+                  )}
                   {shown.length > 1 &&
+                    period === "day" &&
+                    shown.map(([date, v], i) => {
+                      const value = (
+                        key === "expense" ? v[key].neg() : v[key]
+                      ).toNumber();
+                      const barWidth = 14;
+                      return (
+                        <rect
+                          className="daily-flow-bar"
+                          key={date}
+                          x={x(i) + (j ? 2 : -barWidth - 2)}
+                          y={Math.min(y(0), y(value))}
+                          width={barWidth}
+                          height={Math.abs(y(value) - y(0))}
+                          rx="3"
+                          fill={j ? "var(--negative)" : "var(--positive)"}
+                        >
+                          <title>
+                            {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
+                            {fmt(new Decimal(value))}
+                          </title>
+                        </rect>
+                      );
+                    })}
+                  {shown.length > 1 &&
+                    period !== "day" &&
                     shown.map(([date, v], i) => (
                       <circle
                         key={date}
@@ -242,7 +289,12 @@ export default function OverviewChart({
               {shown.map(([date], i) =>
                 i === 0 ||
                 i === shown.length - 1 ||
-                i % Math.max(1, Math.ceil(shown.length / 5)) === 0 ? (
+                i %
+                  Math.max(
+                    1,
+                    Math.ceil(shown.length / (shown.length <= 7 ? 3 : 5)),
+                  ) ===
+                  0 ? (
                   <text
                     key={date}
                     x={x(i)}
@@ -257,6 +309,13 @@ export default function OverviewChart({
               )}
             </svg>
           </div>
+          {period === "day" && (
+            <p className="field-note">
+              Ogni colonna mostra i flussi registrati del giorno, non il saldo.
+              Le date senza operazioni registrate restano vuote: non attestano
+              l’assenza di spese.
+            </p>
+          )}
           {all.length > 36 && (
             <p className="field-note">
               Ultimi 36 periodi · tutti i valori nella tabella.
@@ -283,7 +342,7 @@ export default function OverviewChart({
                 <th>Periodo</th>
                 <th>Entrate</th>
                 <th>Uscite nette</th>
-                <th>Differenza</th>
+                <th>Saldo</th>
               </tr>
             </thead>
             <tbody>

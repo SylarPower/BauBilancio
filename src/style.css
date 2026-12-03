@@ -1199,32 +1199,32 @@ textarea {
     font-size: 22px;
   }
 }
-.bb-main[data-page="Bilancio"] {
+.bb-main[data-page="Dashboard"] {
   padding-top: 20px;
 }
-.bb-main[data-page="Bilancio"] .bb-page-heading {
+.bb-main[data-page="Dashboard"] .bb-page-heading {
   margin: 8px 0 20px;
 }
-.bb-main[data-page="Bilancio"] .bb-page-heading .eyebrow {
+.bb-main[data-page="Dashboard"] .bb-page-heading .eyebrow {
   display: none;
 }
 @media (max-width: 650px) {
-  .bb-main[data-page="Bilancio"] .bb-page-heading {
+  .bb-main[data-page="Dashboard"] .bb-page-heading {
     flex-direction: row;
     align-items: center;
     gap: 12px;
   }
-  .bb-main[data-page="Bilancio"] .bb-page-heading h1 {
+  .bb-main[data-page="Dashboard"] .bb-page-heading h1 {
     font-size: 22px;
   }
-  .bb-main[data-page="Bilancio"] .bb-page-heading > button {
+  .bb-main[data-page="Dashboard"] .bb-page-heading > button {
     width: 44px;
     height: 44px;
     min-width: 44px;
     padding: 0;
     justify-content: center;
   }
-  .bb-main[data-page="Bilancio"] .bb-page-heading > button span {
+  .bb-main[data-page="Dashboard"] .bb-page-heading > button span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1361,4 +1361,58 @@ textarea {
 }
 .overview-chart .overview-svg.single-period .axis-unit {
   font-size: 11px;
+}
+
+/* Saldo is the primary result of the selected period, not account wealth. */
+.movement-summary .movement-metrics > .balance-metric {
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+}
+.movement-summary .balance-metric .movement-total {
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--text);
+}
+/* Split-inspired transient feedback in the shared floating dock. */
+.feedback-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: #202b24;
+  color: #fff;
+  box-shadow: 0 8px 28px #0003;
+  font-size: 13px;
+  animation: modal-rise 160ms ease;
+}
+.feedback-toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.feedback-toast > svg {
+  flex-shrink: 0;
+}
+.feedback-toast .icon-btn {
+  color: inherit;
+  border-color: transparent;
+  background: transparent;
+  flex-shrink: 0;
+}
+.workspace-floating-actions > .bb-error {
+  max-height: 40dvh;
+  overflow: auto;
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--negative);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #0002;
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-toast {
+    animation: none;
+  }
 }
