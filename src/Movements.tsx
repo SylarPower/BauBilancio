@@ -35,6 +35,8 @@ export default function Movements({
   store,
   filterStore = store,
   onSave,
+  onApply,
+  applyingDisabled = false,
   onImport,
   hidden = false,
   onEdit,
@@ -48,6 +50,8 @@ export default function Movements({
   store: Store;
   filterStore?: Store;
   onSave: (s: Store) => void | Promise<void>;
+  onApply: (s: Store, ids: string[]) => Promise<void>;
+  applyingDisabled?: boolean;
   onImport: () => void;
 }) {
   const { title: categoryTitle } = useCategoryPresentation();
@@ -77,12 +81,11 @@ export default function Movements({
   const [selected, setSelected] = useState<string[]>([]),
     [bulkKind, setBulkKind] = useState(""),
     [bulkCategory, setBulkCategory] = useState(""),
-    [previewBulk, setPreviewBulk] = useState(false),
     [bulkBusy, setBulkBusy] = useState(false),
     [bulkError, setBulkError] = useState("");
   useEffect(() => {
     setSelected([]);
-    setPreviewBulk(false);
+
     setBulkError("");
   }, [
     search,
@@ -805,40 +808,43 @@ export default function Movements({
               </button>
             </div>
           )}
-          <fieldset disabled={bulkBusy} className="bulk-tools online-workspace">
-            <legend>Modifica più movimenti</legend>
-            <label className="check-label">
-              <input
-                type="checkbox"
-                checked={
-                  filtered.slice(current * 40, (current + 1) * 40).length > 0 &&
-                  filtered
-                    .slice(current * 40, (current + 1) * 40)
-                    .every((m) => selected.includes(m.id))
-                }
-                onChange={(e) => {
-                  const ids = filtered
-                    .slice(current * 40, (current + 1) * 40)
-                    .map((m) => m.id);
-                  setSelected((old) =>
-                    e.target.checked
-                      ? [...new Set([...old, ...ids])]
-                      : old.filter((id) => !ids.includes(id)),
-                  );
-                  setPreviewBulk(false);
-                }}
-              />
-              Seleziona questa pagina (massimo 40)
-            </label>
-            <p>
-              {
-                selected.filter((id) => filtered.some((m) => m.id === id))
-                  .length
-              }{" "}
-              selezionati. Cambiare filtri azzera la selezione.
-            </p>
-            {selected.length > 0 && (
-              <>
+          <label className="check-label">
+            <input
+              type="checkbox"
+              checked={
+                filtered.slice(current * 40, (current + 1) * 40).length > 0 &&
+                filtered
+                  .slice(current * 40, (current + 1) * 40)
+                  .every((m) => selected.includes(m.id))
+              }
+              onChange={(e) => {
+                const ids = filtered
+                  .slice(current * 40, (current + 1) * 40)
+                  .map((m) => m.id);
+                setSelected((old) =>
+                  e.target.checked
+                    ? [...new Set([...old, ...ids])]
+                    : old.filter((id) => !ids.includes(id)),
+                );
+              }}
+            />
+            Seleziona questa pagina (massimo 40)
+          </label>
+
+          {selected.length > 0 &&
+            floatingHost &&
+            createPortal(
+              <fieldset
+                className="bulk-floating online-workspace"
+                aria-label="Modifica movimenti selezionati"
+                disabled={bulkBusy || applyingDisabled}
+              >
+                <legend>
+                  {selected.length}{" "}
+                  {selected.length === 1
+                    ? "movimento selezionato"
+                    : "movimenti selezionati"}
+                </legend>
                 <div className="bulk-grid">
                   <label>
                     Tipo per selezionati
@@ -847,7 +853,6 @@ export default function Movements({
                       onChange={(e) => {
                         setBulkKind(e.target.value);
                         setBulkCategory("");
-                        setPreviewBulk(false);
                       }}
                     >
                       <option value="">Non cambiare</option>
@@ -864,7 +869,6 @@ export default function Movements({
                       value={bulkCategory}
                       onChange={(e) => {
                         setBulkCategory(e.target.value);
-                        setPreviewBulk(false);
                       }}
                     >
                       <option value="">Non cambiare</option>
@@ -894,126 +898,69 @@ export default function Movements({
                     </select>
                   </label>
                 </div>
+
                 <div className="form-actions">
                   <button
-                    className="secondary"
-                    disabled={!selected.length || (!bulkKind && !bulkCategory)}
-                    onClick={() => {
+                    className="primary"
+                    disabled={!bulkKind && !bulkCategory}
+                    onClick={async () => {
+                      setBulkBusy(true);
                       setBulkError("");
-                      setPreviewBulk(true);
+                      try {
+                        const next = structuredClone(store);
+                        next.movements = next.movements.map((m) =>
+                          selected.includes(m.id) &&
+                          (bulkCategory || (bulkKind && !m.transferId)) &&
+                          filtered.some((x) => x.id === m.id)
+                            ? editClassification(m, {
+                                ...(bulkKind && !m.transferId
+                                  ? { movementKind: bulkKind as MovementKind }
+                                  : {}),
+                                ...(bulkCategory
+                                  ? { category: bulkCategory }
+                                  : {}),
+                              })
+                            : m,
+                        );
+                        await onApply(
+                          next,
+                          selected.filter((id) =>
+                            filtered.some((m) => m.id === id),
+                          ),
+                        );
+                        setSelected([]);
+                        setBulkKind("");
+                        setBulkCategory("");
+                      } catch (e) {
+                        setBulkError((e as Error).message);
+                      } finally {
+                        setBulkBusy(false);
+                      }
                     }}
                   >
-                    Anteprima modifiche
+                    {bulkBusy ? "Salvataggio…" : "Applica modifiche"}
                   </button>
                   <button
-                    className="text-button"
-                    disabled={!selected.length}
+                    className="secondary"
                     onClick={() => {
                       setSelected([]);
-                      setPreviewBulk(false);
+                      setBulkKind("");
+                      setBulkCategory("");
+                      setBulkError("");
                     }}
                   >
                     Annulla selezione
                   </button>
                 </div>
-                {previewBulk && (
-                  <section
-                    className="bulk-preview"
-                    aria-label="Anteprima modifiche massive"
-                  >
-                    <h3>Controlla prima di confermare</h3>
-                    <p className="sign-note">
-                      Un’Uscita positiva è un rimborso e riduce le uscite nette;
-                      un’Entrata negativa è uno storno e riduce le entrate
-                      nette. Per i movimenti ordinari usa Uscita con segno
-                      negativo ed Entrata con segno positivo.
-                    </p>
-                    <p>
-                      {
-                        selected.filter((id) =>
-                          filtered.some((m) => m.id === id),
-                        ).length
-                      }{" "}
-                      movimenti. Tipo:{" "}
-                      {bulkKind
-                        ? movementKinds[bulkKind as MovementKind]
-                        : "invariato"}
-                      . Categoria: {bulkCategory || "invariata"}. Dopo la
-                      conferma usa Salva modifiche per inviare la bozza online.
-                      Importi, date e conti restano invariati. I tipi dei
-                      trasferimenti collegati non vengono cambiati; le categorie
-                      sì.
-                    </p>
-                    <ul>
-                      {filtered
-                        .filter((m) => selected.includes(m.id))
-                        .map((m) => (
-                          <li key={m.id}>
-                            {displayDate(m.date)} ·{" "}
-                            {hidden
-                              ? "Descrizione nascosta"
-                              : m.description.split("\n")[0]}{" "}
-                            · {format(m.amount)} ·{" "}
-                            {movementKinds[directionOf(m)]} →{" "}
-                            {bulkKind && !m.transferId
-                              ? movementKinds[bulkKind as MovementKind]
-                              : movementKinds[directionOf(m)]}{" "}
-                            · {categoryTitle(categoryOf(m))} →{" "}
-                            {categoryTitle(
-                              m.transferId
-                                ? categoryOf(m)
-                                : bulkCategory || categoryOf(m),
-                            )}
-                          </li>
-                        ))}
-                    </ul>
-                    <button
-                      className="primary"
-                      onClick={async () => {
-                        setBulkBusy(true);
-                        setBulkError("");
-                        try {
-                          const next = structuredClone(store);
-                          next.movements = next.movements.map((m) =>
-                            selected.includes(m.id) &&
-                            (bulkCategory || (bulkKind && !m.transferId)) &&
-                            filtered.some((x) => x.id === m.id)
-                              ? editClassification(m, {
-                                  ...(bulkKind && !m.transferId
-                                    ? { movementKind: bulkKind as MovementKind }
-                                    : {}),
-                                  ...(bulkCategory
-                                    ? { category: bulkCategory }
-                                    : {}),
-                                })
-                              : m,
-                          );
-                          await onSave(next);
-                          setSelected([]);
-                          setPreviewBulk(false);
-                        } catch (e) {
-                          setBulkError((e as Error).message);
-                        } finally {
-                          setBulkBusy(false);
-                        }
-                      }}
-                    >
-                      {bulkBusy
-                        ? "Salvataggio…"
-                        : "Conferma modifiche selezionate"}
-                    </button>
-                    <button
-                      className="text-button"
-                      onClick={() => setPreviewBulk(false)}
-                    >
-                      Torna alla selezione
-                    </button>
-                  </section>
+                {bulkError && (
+                  <p role="alert" className="error">
+                    {bulkError}
+                  </p>
                 )}
-              </>
+              </fieldset>,
+              floatingHost,
             )}
-          </fieldset>
-          {bulkError && (
+          {!selected.length && bulkError && (
             <p role="alert" className="error">
               {bulkError}
             </p>
@@ -1036,7 +983,6 @@ export default function Movements({
                           ? [...old, m.id]
                           : old.filter((id) => id !== m.id),
                       );
-                      setPreviewBulk(false);
                     }}
                   />
                 </label>

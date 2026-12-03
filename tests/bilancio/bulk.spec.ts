@@ -53,7 +53,7 @@ test("signed inclusive amount range, invalid range and reset", async ({
   await page.getByRole("button", { name: "Azzera filtri" }).click();
   await expect(page.locator(".movement-row")).toHaveCount(3);
 });
-test("review shortcut clears narrowing filters; bulk preview changes only selected and protects reimports", async ({
+test("review shortcut clears narrowing filters; direct bulk save changes only selected and protects reimports", async ({
   page,
 }) => {
   const cloud = await setup(page);
@@ -80,17 +80,14 @@ test("review shortcut clears narrowing filters; bulk preview changes only select
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
   await page.getByLabel("Categoria per selezionati").selectOption("Casa");
   const writes = cloud.writes;
-  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
-  expect(cloud.writes).toBe(writes);
   await expect(
-    page.getByRole("region", { name: "Anteprima modifiche massive" }),
-  ).toContainText("2 movimenti");
+    page.getByRole("button", { name: "Anteprima modifiche", exact: true }),
+  ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Conferma modifiche selezionate" })
+    .getByRole("button", { name: "Applica modifiche", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Salva modifiche", exact: true })
-    .click();
+  await expect(page.getByLabel("Categoria per selezionati")).toHaveCount(0);
+  expect(cloud.writes).toBe(writes + 1);
   await expect(page.locator(".movement-row")).toHaveCount(1);
   expect(
     cloud.document?.movements.filter((m) => m.movementKind === "expense"),
@@ -113,15 +110,18 @@ test("failed bulk write does not report success or alter loaded data", async ({
   const cloud = await setup(page);
   await page.getByLabel("Seleziona questa pagina", { exact: false }).check();
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
-  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
   cloud.fail = true;
-  await page
-    .getByRole("button", { name: "Conferma modifiche selezionate" })
-    .click();
-  await page
-    .getByRole("button", { name: "Salva modifiche", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Applica modifiche" }).click();
+
   await expect(page.getByRole("alert").last()).toContainText("Conflitto");
+  await expect(page.locator(".bulk-floating")).toBeVisible();
+  await expect(page.getByLabel("Tipo per selezionati")).toHaveValue("expense");
+  await expect(
+    page.getByLabel("Seleziona movimento Test a", { exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "Applica modifiche", exact: true }),
+  ).toBeDisabled();
   expect(
     cloud.document?.movements.every((m) => m.movementKind === "review"),
   ).toBe(true);
@@ -154,18 +154,13 @@ test("linked transfers retain type in bulk, compact mobile controls do not overf
   await page.getByLabel("Seleziona questa pagina", { exact: false }).check();
   await page.getByLabel("Tipo per selezionati").selectOption("expense");
   await page.getByLabel("Categoria per selezionati").selectOption("Casa");
-  await page.getByRole("button", { name: "Anteprima modifiche" }).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page
-    .getByRole("button", { name: "Conferma modifiche selezionate" })
-    .click();
-  await page
-    .getByRole("button", { name: "Salva modifiche", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Applica modifiche" }).click();
+
   await expect(page.getByLabel("Tipo per selezionati")).toHaveCount(0);
   expect(
     cloud.document?.movements.every(
@@ -241,4 +236,100 @@ test("search on category uses saved rows until commit, cancel restores edited va
     page.locator(".movement-row").first().getByLabel("Categoria del movimento"),
   ).toHaveValue("Da categorizzare");
   expect(cloud.writes).toBe(0);
+});
+
+for (const width of [320, 1440])
+  test(`bulk controls float, cancel never writes and apply persists once ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const cloud = await setup(page);
+    await expect(page.locator(".bulk-floating")).toHaveCount(0);
+    await page
+      .getByLabel("Seleziona movimento Test a", { exact: true })
+      .check();
+    const panel = page.getByRole("group", {
+      name: "Modifica movimenti selezionati",
+      exact: true,
+    });
+    await expect(panel).toBeVisible();
+    await expect(
+      page.locator("#workspace-floating-actions .bulk-floating"),
+    ).toHaveCount(1);
+    await expect(
+      panel.getByRole("button", { name: "Applica modifiche", exact: true }),
+    ).toBeDisabled();
+    await page.getByLabel("Categoria per selezionati").selectOption("Casa");
+    const box = await panel.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+    await page.screenshot({
+      path: `test-results/bulk-floating-${width}.png`,
+      fullPage: true,
+    });
+    await panel
+      .getByRole("button", { name: "Annulla selezione", exact: true })
+      .click();
+    await expect(panel).toHaveCount(0);
+    expect(cloud.writes).toBe(0);
+    await page
+      .getByLabel("Seleziona movimento Test a", { exact: true })
+      .check();
+    await page.getByLabel("Categoria per selezionati").selectOption("Shopping");
+    await panel
+      .getByRole("button", { name: "Applica modifiche", exact: true })
+      .click();
+    await expect(panel).toHaveCount(0);
+    expect(cloud.writes).toBe(1);
+    expect(cloud.document!.movements.find((m) => m.id === "a")!.category).toBe(
+      "Shopping",
+    );
+    expect(cloud.document!.movements.find((m) => m.id === "b")!.category).toBe(
+      "Da categorizzare",
+    );
+    await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+    await page.reload();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Movimenti", exact: true })
+      .click();
+    await expect(
+      page
+        .locator(".movement-row")
+        .filter({ hasText: "Test a" })
+        .getByLabel("Categoria del movimento"),
+    ).toHaveValue("Shopping");
+  });
+
+test("applying selected rows does not save unrelated inline drafts", async ({
+  page,
+}) => {
+  const cloud = await setup(page);
+  const a = page.locator(".movement-row").filter({ hasText: "Test a" });
+  await a.getByLabel("Categoria del movimento").selectOption("Casa");
+  await expect(page.locator(".draft-save-bar")).toBeVisible();
+  await page.getByLabel("Seleziona movimento Test b", { exact: true }).check();
+  await page.getByLabel("Categoria per selezionati").selectOption("Shopping");
+  await page
+    .getByRole("button", { name: "Applica modifiche", exact: true })
+    .click();
+  await expect(page.locator(".bulk-floating")).toHaveCount(0);
+  expect(cloud.document!.movements.find((m) => m.id === "a")!.category).toBe(
+    "Da categorizzare",
+  );
+  expect(cloud.document!.movements.find((m) => m.id === "b")!.category).toBe(
+    "Shopping",
+  );
+  await expect(a.getByLabel("Categoria del movimento")).toHaveValue("Casa");
+  await expect(page.locator(".draft-save-bar")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+  expect(cloud.document!.movements.find((m) => m.id === "a")!.category).toBe(
+    "Casa",
+  );
+  expect(cloud.writes).toBe(2);
 });

@@ -1769,3 +1769,58 @@ textarea {
   align-items: center;
   justify-content: center;
 }
+.bulk-floating {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 16px 16px;
+  background: var(--card);
+  box-shadow: 0 10px 32px #0002;
+  max-height: min(60dvh, 480px);
+  overflow: auto;
+  min-width: 0;
+}
+.bulk-floating legend {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.bulk-floating .bulk-grid {
+  margin: 0 0 12px;
+  gap: 12px;
+}
+.bulk-floating label {
+  margin: 0;
+  gap: 6px;
+}
+.bulk-floating .form-actions {
+  margin: 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bulk-floating .error {
+  margin: 12px 0 0;
+}
+@media (max-width: 480px) {
+  .bulk-floating {
+    padding: 10px 12px 12px;
+  }
+  .bulk-floating .bulk-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .bulk-floating select {
+    padding: 10px 6px;
+  }
+  .bulk-floating .form-actions button {
+    flex: 1;
+  }
+}
+.workspace-floating-actions {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding-top: 4px;
+}
+.workspace-floating-actions > * {
+  flex-shrink: 0;
+}
