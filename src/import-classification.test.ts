@@ -205,3 +205,32 @@ it("uses subscriptions only with explicit subscription evidence, and maps hi-tec
   }
   expect(bankCategory("Hi-tech e informatica", "-7")).toBe("Shopping");
 });
+
+it("recognizes Trade Republic transfers and TooGoodToGo groceries with whole-word matching", () => {
+  for (const name of ["Trade Republic", "TRADE REPUBLIC", "Trade   Republic"]) {
+    for (const amount of ["-25", "25"])
+      expect(
+        standardClassification(
+          `Bonifico ${name} esempio`,
+          "Bonifici ricevuti",
+          amount,
+        ),
+      ).toEqual({ category: "Trasferimenti", movementKind: "transfer" });
+  }
+  for (const name of ["Toogoodtogo", "TOOGOODTOGO", "Too Good To Go"])
+    expect(
+      standardClassification(
+        `Pagamento ${name} esempio`,
+        "Addebiti vari",
+        "-7",
+      ),
+    ).toEqual({ category: "Alimentari", movementKind: "expense" });
+  expect(
+    standardClassification("Nottoogoodtogo esempio", "Addebiti vari", "-7")
+      .category,
+  ).toBe("Da categorizzare");
+  expect(
+    standardClassification("Trade Republican esempio", "Addebiti vari", "-7")
+      .category,
+  ).toBe("Da categorizzare");
+});

@@ -1,3 +1,4 @@
+import { useCategoryPresentation, displayDate } from "./presentation";
 import { canonicalCategory } from "./category-labels";
 import { useState, useEffect } from "react";
 import type { Store } from "./model";
@@ -17,6 +18,7 @@ export default function CategoryConsolidation({
   onSave: (s: Store) => Promise<void>;
   hidden: boolean;
 }) {
+  const { title: categoryTitle } = useCategoryPresentation();
   const [source, setSource] = useState(""),
     [target, setTarget] = useState(""),
     [preview, setPreview] = useState(false),
@@ -50,7 +52,9 @@ export default function CategoryConsolidation({
           >
             <option value="">Scegli categoria</option>
             {catalog.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {categoryTitle(c)}
+              </option>
             ))}
           </select>
         </label>
@@ -67,7 +71,9 @@ export default function CategoryConsolidation({
             {catalog
               .filter((c) => c !== source)
               .map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {categoryTitle(c)}
+                </option>
               ))}
           </select>
         </label>
@@ -85,7 +91,7 @@ export default function CategoryConsolidation({
       {preview && (
         <section className="bulk-preview" aria-label="Anteprima accorpamento">
           <h3>
-            {source} → {target}
+            {categoryTitle(source)} → {categoryTitle(target)}
           </h3>
           <p>
             {rows.length} movimenti e {rules.length} regole. Importi, tipi, date
@@ -105,8 +111,8 @@ export default function CategoryConsolidation({
           <ul>
             {rows.map((m) => (
               <li key={m.id}>
-                {m.date} · {hidden ? "Descrizione nascosta" : m.description} ·{" "}
-                {m.currency}
+                {displayDate(m.date)} ·{" "}
+                {hidden ? "Descrizione nascosta" : m.description} · {m.currency}
               </li>
             ))}
           </ul>

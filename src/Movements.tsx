@@ -1,3 +1,9 @@
+import DateInput from "./DateInput";
+import {
+  displayDate,
+  useCategoryPresentation,
+  categoryAllowed,
+} from "./presentation";
 import { periodAccountBalance } from "./bilancio";
 import { createPortal } from "react-dom";
 import { Pencil, SlidersHorizontal } from "lucide-react";
@@ -39,6 +45,7 @@ export default function Movements({
   onSave: (s: Store) => void | Promise<void>;
   onImport: () => void;
 }) {
+  const { title: categoryTitle } = useCategoryPresentation();
   const [floatingHost, setFloatingHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setFloatingHost(document.getElementById("workspace-floating-actions"));
@@ -120,7 +127,13 @@ export default function Movements({
       (!from || m.date >= from) &&
       (!to || m.date <= to) &&
       normalizeText(
-        m.description + " " + categoryOf(m) + " " + m.amount,
+        m.description +
+          " " +
+          categoryOf(m) +
+          " " +
+          categoryTitle(categoryOf(m)) +
+          " " +
+          m.amount,
       ).includes(normalizeText(search)),
   );
   const filtered = periodMovements
@@ -164,8 +177,15 @@ export default function Movements({
       signDisplay: "exceptZero",
     }).formatToParts(value.toNumber());
     return parts.map((part, i) =>
-      part.type === "decimal" || part.type === "fraction" ? (
-        <span className="amount-decimal" key={i}>
+      part.type === "decimal" ||
+      part.type === "fraction" ||
+      part.type === "currency" ? (
+        <span
+          className={
+            part.type === "currency" ? "amount-currency" : "amount-decimal"
+          }
+          key={i}
+        >
           {part.value}
         </span>
       ) : (
@@ -190,7 +210,13 @@ export default function Movements({
       m.currency === currency &&
       inRange(m) &&
       normalizeText(
-        m.description + " " + categoryOf(m) + " " + m.amount,
+        m.description +
+          " " +
+          categoryOf(m) +
+          " " +
+          categoryTitle(categoryOf(m)) +
+          " " +
+          m.amount,
       ).includes(normalizeText(search)),
   );
   const nowRows = filtered,
@@ -205,16 +231,17 @@ export default function Movements({
     id: string,
     fields: { movementKind?: MovementKind; category?: string },
   ) {
-    const current = store.movements.find((m) => m.id === id);
-    const note =
-      current && fields.movementKind
-        ? signExplanation(fields.movementKind, current.amount)
-        : "";
-    if (note && !window.confirm(note + " Confermi questa classificazione?"))
-      return;
     const next = structuredClone(store);
     next.movements = next.movements.map((m) =>
-      m.id === id ? editClassification(m, fields) : m,
+      m.id === id
+        ? editClassification(m, {
+            ...fields,
+            ...(fields.movementKind &&
+            !categoryAllowed(categoryOf(m), fields.movementKind)
+              ? { category: "Da categorizzare" }
+              : {}),
+          })
+        : m,
     );
     void Promise.resolve(onSave(next)).catch((e) =>
       setBulkError((e as Error).message),
@@ -272,28 +299,23 @@ export default function Movements({
             </label>
           </div>
           <p>
-            {from} — {to}
+            {displayDate(from)} — {displayDate(to)}
             {compareMode !== "none" && comparisonValid
-              ? ` · Confronto: ${comparisonRange.from} — ${comparisonRange.to}`
+              ? ` · Confronto: ${displayDate(comparisonRange.from)} — ${displayDate(comparisonRange.to)}`
               : ""}
           </p>
           {periodPreset === "custom" && (
             <div className="period-grid">
               <label>
                 Inizio periodo
-                <input
-                  type="date"
+                <DateInput
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
                 />
               </label>
               <label>
                 Fine periodo
-                <input
-                  type="date"
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
+                <DateInput value={to} onChange={(e) => setTo(e.target.value)} />
               </label>
             </div>
           )}
@@ -301,16 +323,14 @@ export default function Movements({
             <div className="period-grid">
               <label>
                 Inizio confronto
-                <input
-                  type="date"
+                <DateInput
                   value={compareFrom}
                   onChange={(e) => setCompareFrom(e.target.value)}
                 />
               </label>
               <label>
                 Fine confronto
-                <input
-                  type="date"
+                <DateInput
                   value={compareTo}
                   onChange={(e) => setCompareTo(e.target.value)}
                 />
@@ -401,7 +421,9 @@ export default function Movements({
                 ]
                   .sort()
                   .map((c) => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {categoryTitle(c)}
+                    </option>
                   ))}
               </select>
             </label>
@@ -410,8 +432,7 @@ export default function Movements({
                 {" "}
                 <label>
                   Dal
-                  <input
-                    type="date"
+                  <DateInput
                     value={from}
                     onChange={(e) => {
                       setFrom(e.target.value);
@@ -421,8 +442,7 @@ export default function Movements({
                 </label>
                 <label>
                   Al
-                  <input
-                    type="date"
+                  <DateInput
                     value={to}
                     onChange={(e) => {
                       setTo(e.target.value);
@@ -462,7 +482,9 @@ export default function Movements({
                     ...store.movements.map((m) => m.currency),
                   ]),
                 ].map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </label>
@@ -535,7 +557,7 @@ export default function Movements({
             className="category-reset-bar active-category"
             aria-label="Filtro categoria attivo"
           >
-            <span>{category}</span>
+            <span>{categoryTitle(category)}</span>
             <button
               className="primary"
               onClick={() => {
@@ -563,13 +585,13 @@ export default function Movements({
           <section className="card content-card movement-summary">
             {category && (
               <p className="selected-category-label">
-                Categoria: <strong>{category}</strong>
+                Categoria: <strong>{categoryTitle(category)}</strong>
               </p>
             )}
             <div className="summary-heading">
               <h2 tabIndex={-1}>Il periodo in breve</h2>
               <span>
-                {from} — {to} · {currency}
+                {displayDate(from)} — {displayDate(to)} · {currency}
               </span>
             </div>
             <div className="movement-metrics">
@@ -628,8 +650,8 @@ export default function Movements({
                   {closing.accounts === 1
                     ? "Conto selezionato"
                     : `${closing.accounts} conti in ${currency}`}{" "}
-                  · fine giornata {to || "odierna"}. Tutte le categorie e i tipi
-                  inclusi.
+                  · fine giornata {displayDate(to) || "odierna"}. Tutte le
+                  categorie e i tipi inclusi.
                 </small>
                 {closing.value === null && (
                   <small className="closing-balance-note">
@@ -644,7 +666,7 @@ export default function Movements({
               <p className="summary-comparison-note">
                 Variazioni rispetto {comparisonLabel}
                 {comparisonValid
-                  ? ` · ${comparisonRange.from} — ${comparisonRange.to}`
+                  ? ` · ${displayDate(comparisonRange.from)} — ${displayDate(comparisonRange.to)}`
                   : ""}
                 .
               </p>
@@ -783,6 +805,7 @@ export default function Movements({
                       value={bulkKind}
                       onChange={(e) => {
                         setBulkKind(e.target.value);
+                        setBulkCategory("");
                         setPreviewBulk(false);
                       }}
                     >
@@ -804,9 +827,25 @@ export default function Movements({
                       }}
                     >
                       <option value="">Non cambiare</option>
-                      {catalog.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
+                      {catalog
+                        .filter((c) =>
+                          selected
+                            .filter((id) => filtered.some((m) => m.id === id))
+                            .every((id) => {
+                              const m = store.movements.find(
+                                (m) => m.id === id,
+                              )!;
+                              return categoryAllowed(
+                                c,
+                                bulkKind || directionOf(m),
+                              );
+                            }),
+                        )
+                        .map((c) => (
+                          <option key={c} value={c}>
+                            {categoryTitle(c)}
+                          </option>
+                        ))}
                     </select>
                   </label>
                 </div>
@@ -865,7 +904,7 @@ export default function Movements({
                         .filter((m) => selected.includes(m.id))
                         .map((m) => (
                           <li key={m.id}>
-                            {m.date} ·{" "}
+                            {displayDate(m.date)} ·{" "}
                             {hidden
                               ? "Descrizione nascosta"
                               : m.description.split("\n")[0]}{" "}
@@ -874,10 +913,12 @@ export default function Movements({
                             {bulkKind && !m.transferId
                               ? movementKinds[bulkKind as MovementKind]
                               : movementKinds[directionOf(m)]}{" "}
-                            · {categoryOf(m)} →{" "}
-                            {m.transferId
-                              ? categoryOf(m)
-                              : bulkCategory || categoryOf(m)}
+                            · {categoryTitle(categoryOf(m))} →{" "}
+                            {categoryTitle(
+                              m.transferId
+                                ? categoryOf(m)
+                                : bulkCategory || categoryOf(m),
+                            )}
                           </li>
                         ))}
                     </ul>
@@ -959,7 +1000,7 @@ export default function Movements({
                   )}
                 </label>
                 <small>
-                  {m.date.split("-").reverse().join("/")} ·{" "}
+                  {displayDate(m.date)} ·{" "}
                   {store.assets.find((a) => a.id === m.assetId)?.name}
                 </small>
                 <strong className="movement-description">
@@ -1029,9 +1070,13 @@ export default function Movements({
                   value={categoryOf(m)}
                   onChange={(e) => change(m.id, { category: e.target.value })}
                 >
-                  {catalog.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
+                  {catalog
+                    .filter((c) => categoryAllowed(c, directionOf(m)))
+                    .map((c) => (
+                      <option key={c} value={c}>
+                        {categoryTitle(c)}
+                      </option>
+                    ))}
                 </select>
               </label>
             </article>
@@ -1070,7 +1115,7 @@ export default function Movements({
           <summary>Registro importazioni · {store.imports.length}</summary>
           {[...store.imports].reverse().map((i) => (
             <p key={i.id}>
-              {i.date} · {i.name} · {i.rows} righe · {i.kind}
+              {displayDate(i.date)} · {i.name} · {i.rows} righe · {i.kind}
             </p>
           ))}
         </details>

@@ -109,7 +109,7 @@ for (const width of [320, 1440])
       "open",
       "",
     );
-    await expect(summary).toContainText("2026-02-01 — 2026-02-28");
+    await expect(summary).toContainText("01/02/26 — 28/02/26");
     await expect(summary).toContainText("+100,00");
     await expect(summary.getByLabel("Variazione entrate")).toHaveText("-90%");
     await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
@@ -376,8 +376,8 @@ for (const width of [320, 1440])
     await expect(chart.locator(".daily-flow-bar")).toHaveCount(8);
     await expect(chart.locator("polyline")).toHaveCount(0);
     await chart.locator("details > summary").click();
-    await expect(chart.locator("tbody")).toContainText("2026-02-11");
-    await expect(chart.locator("tbody")).toContainText("2026-02-12");
+    await expect(chart.locator("tbody")).toContainText("11/02/26");
+    await expect(chart.locator("tbody")).toContainText("12/02/26");
     expect(
       await chart
         .locator("svg")
@@ -503,7 +503,7 @@ for (const width of [320, 1440])
     );
     await expect(page.locator(".cashflow-metric")).toContainText("+90,00");
     await expect(closing).toContainText("+1070,00");
-    await expect(closing).toContainText("2026-02-28");
+    await expect(closing).toContainText("28/02/26");
     await page
       .locator(".category-chart-list")
       .getByRole("button", { name: /Alimentari/ })
@@ -514,19 +514,16 @@ for (const width of [320, 1440])
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    const sizes = await page
-      .locator(".movement-metrics")
-      .evaluate((el) => ({
-        secondary: parseFloat(
-          getComputedStyle(el.querySelector(".flow-secondary .movement-total")!)
-            .fontSize,
-        ),
-        primary: parseFloat(
-          getComputedStyle(
-            el.querySelector(".cashflow-metric .movement-total")!,
-          ).fontSize,
-        ),
-      }));
+    const sizes = await page.locator(".movement-metrics").evaluate((el) => ({
+      secondary: parseFloat(
+        getComputedStyle(el.querySelector(".flow-secondary .movement-total")!)
+          .fontSize,
+      ),
+      primary: parseFloat(
+        getComputedStyle(el.querySelector(".cashflow-metric .movement-total")!)
+          .fontSize,
+      ),
+    }));
     expect(sizes.secondary).toBeLessThan(sizes.primary);
     await page.screenshot({
       path: `test-results/four-metrics-${width}.png`,

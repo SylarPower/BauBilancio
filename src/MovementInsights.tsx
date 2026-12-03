@@ -1,3 +1,4 @@
+import { useCategoryPresentation, displayDate } from "./presentation";
 import { useState } from "react";
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
@@ -16,6 +17,7 @@ export default function MovementInsights({
   currency: string;
   onCategory: (c: string) => void;
 }) {
+  const { title: categoryTitle } = useCategoryPresentation();
   const [view, setView] = useState<"bars" | "ring">("ring");
   const s = movementSummary(movements),
     positive = s.categories.filter(([, n]) => n.gt(0)),
@@ -138,7 +140,7 @@ export default function MovementInsights({
                           transform="rotate(-90 90 90)"
                         >
                           <title>
-                            {c}: {fmt(n)}
+                            {categoryTitle(c)}: {fmt(n)}
                           </title>
                         </circle>
                       );
@@ -156,7 +158,7 @@ export default function MovementInsights({
                   >
                     <span>
                       <i style={{ background: palette[i % palette.length] }} />
-                      {c}
+                      {categoryTitle(c)}
                     </span>
                     <strong>
                       {fmt(n)}

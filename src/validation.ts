@@ -26,6 +26,23 @@ export function isStore(input: unknown): input is Store {
     if (!input || typeof input !== "object") return false;
     const s = input as Store;
     if (
+      s.categoryPresentation !== undefined &&
+      (!s.categoryPresentation ||
+        typeof s.categoryPresentation !== "object" ||
+        Array.isArray(s.categoryPresentation) ||
+        Object.keys(s.categoryPresentation).length > 200 ||
+        !Object.entries(s.categoryPresentation).every(
+          ([key, value]) =>
+            text(key, 100) &&
+            key.trim() &&
+            value &&
+            text(value.name, 100) &&
+            value.name.trim() &&
+            text(value.description, 500),
+        ))
+    )
+      return false;
+    if (
       !date(s.createdAt) ||
       !Array.isArray(s.assets) ||
       !Array.isArray(s.movements) ||

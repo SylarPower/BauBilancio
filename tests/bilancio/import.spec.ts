@@ -216,6 +216,8 @@ test("saved merchant correction learns on future Excel imports without generaliz
     });
     if (await duplicates.count()) await duplicates.check();
     await page.getByRole("button", { name: "Conferma 1 movimenti" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("banner")).toContainText("Salvato online");
   };
   await upload("02/01/2025");
   const row = page

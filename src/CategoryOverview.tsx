@@ -1,8 +1,12 @@
+import {
+  categorySettings,
+  categoryTitle,
+  categoryDescription,
+} from "./presentation";
 import { useMemo, useState } from "react";
 import type { Store } from "./model";
 import { categoryOf, normalizeText } from "./movement-categories";
 import { canonicalCategory, canonicalCategories } from "./category-labels";
-import { categoryHelp } from "./movement-catalog";
 export default function CategoryOverview({
   store,
   catalog,
@@ -12,6 +16,10 @@ export default function CategoryOverview({
   catalog: string[];
   onSave: (s: Store) => Promise<void>;
 }) {
+  const [editing, setEditing] = useState(""),
+    [editName, setEditName] = useState(""),
+    [editDescription, setEditDescription] = useState("");
+  const presentation = categorySettings(store);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState(""),
     [onlyUsed, setOnlyUsed] = useState(false),
@@ -36,7 +44,11 @@ export default function CategoryOverview({
   }, [store]);
   const rows = catalog.filter(
     (c) =>
-      normalizeText(c).includes(normalizeText(query)) &&
+      normalizeText(
+        categoryTitle(presentation, c) +
+          " " +
+          categoryDescription(presentation, c),
+      ).includes(normalizeText(query)) &&
       (!onlyUsed || counts.get(c)?.movements || counts.get(c)?.rules),
   );
   return (
@@ -48,7 +60,7 @@ export default function CategoryOverview({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Nome categoria"
+            placeholder="Nome o descrizione"
           />
         </label>
         <label className="check-label">
@@ -72,16 +84,25 @@ export default function CategoryOverview({
           return (
             <li key={c}>
               <div>
-                <strong>{c}</strong>
+                <strong>{categoryTitle(presentation, c)}</strong>
                 <small>
                   {custom ? "Personalizzata" : "Standard"} · {count.movements}{" "}
                   movimenti · {count.rules} regole
                 </small>
-                <p>
-                  {categoryHelp.find(([name]) => name === c)?.[1] ||
-                    "Categoria personalizzata per organizzare le tue operazioni."}
-                </p>
+                <p>{categoryDescription(presentation, c)}</p>
               </div>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setEditing(c);
+                  setEditName(categoryTitle(presentation, c));
+                  setEditDescription(categoryDescription(presentation, c));
+                  setError("");
+                }}
+              >
+                Modifica categoria
+              </button>
               {custom && (
                 <button
                   className="secondary"
@@ -100,6 +121,87 @@ export default function CategoryOverview({
           );
         })}
       </ul>
+      {editing && (
+        <form
+          className="conflict-panel category-editor"
+          aria-label="Modifica categoria"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const name = editName.trim(),
+              description = editDescription.trim();
+            if (!name || name.length > 100 || description.length > 500) {
+              setError(
+                "Nome obbligatorio (massimo 100 caratteri), descrizione massimo 500.",
+              );
+              return;
+            }
+            if (
+              catalog.some(
+                (c) =>
+                  c !== editing &&
+                  (normalizeText(categoryTitle(presentation, c)) ===
+                    normalizeText(name) ||
+                    normalizeText(c) === normalizeText(name)),
+              )
+            ) {
+              setError("Esiste già una categoria con questo nome.");
+              return;
+            }
+            setBusy(true);
+            setError("");
+            try {
+              await onSave({
+                ...store,
+                categoryPresentation: {
+                  ...presentation,
+                  [editing]: { name, description },
+                },
+              });
+              setEditing("");
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <h3>Modifica categoria</h3>
+          <p>
+            Nome e descrizione cambiano in tutta l’app. Movimenti, regole e
+            riconoscimento conservano lo stesso riferimento.
+          </p>
+          <label>
+            Nome categoria
+            <input
+              required
+              maxLength={100}
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+            />
+          </label>
+          <label>
+            Descrizione categoria
+            <textarea
+              maxLength={500}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+            />
+          </label>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => setEditing("")}
+            >
+              Annulla modifica categoria
+            </button>
+            <button className="primary" disabled={busy}>
+              Salva categoria
+            </button>
+          </div>
+        </form>
+      )}
       {!query && !onlyUsed && rows.length > 6 && (
         <button
           className="secondary"
@@ -111,9 +213,9 @@ export default function CategoryOverview({
         </button>
       )}
       <p className="field-note">
-        Per rinominare o rimuovere una categoria in uso, accorpa prima movimenti
-        e regole con lo strumento qui sotto. Le categorie standard restano
-        sempre disponibili.
+        Puoi modificare nome e descrizione anche delle categorie standard. Per
+        unire categorie usa l’accorpamento con anteprima; nessun movimento viene
+        eliminato.
       </p>
       {!rows.length && (
         <p className="insight-empty">

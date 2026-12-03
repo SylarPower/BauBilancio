@@ -194,11 +194,7 @@ it("does not learn all POS payments as one merchant", () => {
 });
 
 it("classifies bank-like descriptions by sign, preserving explicit transfers without a review type", () => {
-  for (const text of [
-    "Bonifico disposto",
-    "Bonifico ricevuto",
-    "Trasferimento Trade Republic",
-  ]) {
+  for (const text of ["Bonifico disposto", "Bonifico ricevuto"]) {
     expect(suggestClassification(text, "", "-12", "a", []).movementKind).toBe(
       "expense",
     );

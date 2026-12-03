@@ -1581,3 +1581,119 @@ textarea {
     padding: 10px;
   }
 }
+/* Calm hierarchy: compact flows, clear cash-flow result, distinct account balance. */
+.movement-summary .movement-metrics {
+  gap: 12px;
+}
+.movement-summary .movement-total {
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+  letter-spacing: -0.035em;
+}
+.movement-total .amount-currency {
+  font-size: 0.65em;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.movement-summary .movement-metrics > .closing-balance-metric {
+  background: var(--text);
+  color: var(--card);
+  border: 0;
+  border-radius: 16px;
+  padding: 20px;
+}
+.movement-summary .closing-balance-metric .movement-total {
+  color: inherit;
+}
+.movement-summary .closing-balance-metric .closing-balance-note {
+  color: inherit;
+  opacity: 0.78;
+}
+.movement-summary .movement-metrics > .cashflow-metric {
+  border: 1px solid var(--accent);
+  box-shadow: none;
+  background: var(--card);
+}
+.category-editor label {
+  display: block;
+  margin: 12px 0;
+}
+.category-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.date-input {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+.date-input > input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  padding-right: 42px;
+}
+.date-picker-button {
+  position: absolute;
+  right: 10px;
+  width: 24px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  overflow: hidden;
+}
+.date-picker-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .movement-summary .movement-metrics > .closing-balance-metric {
+    padding: 16px;
+  }
+  .movement-summary .flow-secondary .movement-total {
+    font-size: clamp(16px, 5.2vw, 20px);
+  }
+}
+/* One spacing rhythm in inline account/category editors and modal editors. */
+.online-workspace.editor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.online-workspace.editor-fields > label {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+}
+.online-workspace.editor-fields > label.check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.online-workspace.editor-fields > label.check-label input {
+  margin-top: 2px;
+}
+.online-workspace.editor-fields > p,
+.online-workspace.editor-fields > .form-actions,
+.online-workspace.editor-fields > button[type="submit"],
+.online-workspace.editor-fields > .form-actions + button[type="submit"] {
+  margin: 0;
+}
+.online-workspace.editor-fields > .form-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}

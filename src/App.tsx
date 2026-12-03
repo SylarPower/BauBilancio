@@ -1,3 +1,12 @@
+import DateInput from "./DateInput";
+import {
+  CategoryPresentationContext,
+  categoryTitle,
+  categorySettings,
+  displayDate,
+  categoryAllowed,
+  useCategoryPresentation,
+} from "./presentation";
 import { categoryHelp } from "./movement-catalog";
 import CategoryOverview from "./CategoryOverview";
 import Toast from "./Toast";
@@ -307,9 +316,14 @@ export default function App({
       ...movementCatalog(store.movements, store.customCategories),
       ...(store.customCategories || []).map((c) => canonicalCategory(c)),
     ]),
-  ].sort((a, b) => a.localeCompare(b, "it"));
+  ].sort((a, b) =>
+    categoryTitle(categorySettings(store), a).localeCompare(
+      categoryTitle(categorySettings(store), b),
+      "it",
+    ),
+  );
   return (
-    <>
+    <CategoryPresentationContext.Provider value={categorySettings(store)}>
       <header className="bb-header">
         <div className="bb-header-inner">
           <button className="bb-brand" onClick={() => setPage("Dashboard")}>
@@ -595,7 +609,7 @@ export default function App({
                                 </strong>
                                 <small>
                                   {a.details.openingDate
-                                    ? `Saldo calcolato · iniziale al ${a.details.openingDate}`
+                                    ? `Saldo calcolato · iniziale al ${displayDate(a.details.openingDate)}`
                                     : "Saldo iniziale non inserito"}
                                 </small>
                               </div>
@@ -642,8 +656,13 @@ export default function App({
                           <dl className="category-help">
                             {categoryHelp.map(([name, help]) => (
                               <div key={name}>
-                                <dt>{name}</dt>
-                                <dd>{help}</dd>
+                                <dt>
+                                  {categoryTitle(categorySettings(store), name)}
+                                </dt>
+                                <dd>
+                                  {store.categoryPresentation?.[name]
+                                    ?.description ?? help}
+                                </dd>
                               </div>
                             ))}
                           </dl>
@@ -655,7 +674,12 @@ export default function App({
                           hidden={hidden}
                         />
                         <CategoryForm
-                          existing={catalog}
+                          existing={[
+                            ...catalog,
+                            ...catalog.map((c) =>
+                              categoryTitle(categorySettings(store), c),
+                            ),
+                          ]}
                           onSave={async (c) =>
                             commit({
                               ...store,
@@ -904,7 +928,7 @@ export default function App({
           )}
         </Dialog>
       )}
-    </>
+    </CategoryPresentationContext.Provider>
   );
 }
 function Dialog({
@@ -1096,7 +1120,9 @@ function AccountForm({
           defaultValue={initial?.details.currency || "EUR"}
         >
           {["EUR", "USD", "GBP", "CHF", "JPY", "CAD"].map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
         </select>
       </label>
@@ -1110,8 +1136,7 @@ function AccountForm({
       </label>
       <label>
         Data del saldo iniziale
-        <input
-          type="date"
+        <DateInput
           name="date"
           max={today()}
           defaultValue={initial?.details.openingDate || today()}
@@ -1141,6 +1166,7 @@ function MovementForm({
       initial ? directionOf(initial) : "expense",
     );
   const [kindChosen, setKindChosen] = useState(!!initial);
+  const [categoryChosen, setCategoryChosen] = useState(!!initial);
   let signNote = "";
   try {
     signNote = signExplanation(draftKind, amount(draftAmount));
@@ -1172,10 +1198,24 @@ function MovementForm({
           classificationUpdatedAt: new Date().toISOString(),
           manualEdited: !!initial?.importId,
         };
+        if (!categoryAllowed(m.category || "", directionOf(m)))
+          m.category = "Da categorizzare";
         if (!m.description || m.description.length > 1500)
           throw Error("Descrizione obbligatoria, massimo 1500 caratteri.");
-        if (!initial && text(f, "automatic") === "on")
-          m = { ...m, ...classify(store, m) };
+        if (!initial && text(f, "automatic") === "on") {
+          const suggested = classify(store, m);
+          m = {
+            ...m,
+            ...suggested,
+            ...(kindChosen ? { movementKind: m.movementKind } : {}),
+            ...(categoryChosen ? { category: m.category } : {}),
+            ...(kindChosen || categoryChosen
+              ? { categoryOrigin: "manual" as const }
+              : {}),
+          };
+        }
+        if (!categoryAllowed(m.category || "", directionOf(m)))
+          m.category = "Da categorizzare";
         const next = structuredClone(store);
         if (initial)
           next.movements = next.movements.map((x) =>
@@ -1197,8 +1237,7 @@ function MovementForm({
       </label>
       <label>
         Data
-        <input
-          type="date"
+        <DateInput
           name="date"
           required
           max={today()}
@@ -1238,6 +1277,7 @@ function MovementForm({
           value={draftKind}
           onChange={(e) => {
             setKindChosen(true);
+            setCategoryChosen(false);
             setDraftKind(e.target.value as typeof draftKind);
           }}
         >
@@ -1257,16 +1297,26 @@ function MovementForm({
         Categoria
         <select
           name="category"
-          defaultValue={initial ? categoryOf(initial) : "Da categorizzare"}
+          key={draftKind}
+          onChange={() => setCategoryChosen(true)}
+          defaultValue={
+            initial && categoryAllowed(categoryOf(initial), draftKind)
+              ? categoryOf(initial)
+              : "Da categorizzare"
+          }
         >
-          {catalog.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
+          {catalog
+            .filter((c) => categoryAllowed(c, draftKind))
+            .map((c) => (
+              <option key={c} value={c}>
+                {categoryTitle(categorySettings(store), c)}
+              </option>
+            ))}
         </select>
       </label>
       {!initial && (
         <label className="check-label">
-          <input type="checkbox" name="automatic" />
+          <input type="checkbox" name="automatic" defaultChecked />
           <span>
             Suggerisci tipo e categoria dalle regole e dalle mie correzioni
           </span>
@@ -1361,13 +1411,7 @@ function TransferEditor({
       </label>
       <label>
         Data
-        <input
-          name="date"
-          type="date"
-          defaultValue={today()}
-          max={today()}
-          required
-        />
+        <DateInput name="date" defaultValue={today()} max={today()} required />
       </label>
     </Editor>
   );
@@ -1413,6 +1457,8 @@ function RuleManager({
   const [preview, setPreview] = useState<Store>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [ruleKind, setRuleKind] = useState(""),
+    [ruleCategory, setRuleCategory] = useState("");
   const [query, setQuery] = useState(""),
     [scope, setScope] = useState(""),
     [editing, setEditing] = useState<NonNullable<Store["rules"]>[number]>(),
@@ -1426,7 +1472,7 @@ function RuleManager({
     (r) =>
       (!scope || (scope === "all" ? !r.accountId : r.accountId === scope)) &&
       normalizeText(
-        `${r.contains} ${canonicalCategory(r.category)} ${store.assets.find((a) => a.id === r.accountId)?.name || ""}`,
+        `${r.contains} ${categoryTitle(categorySettings(store), canonicalCategory(r.category))} ${store.assets.find((a) => a.id === r.accountId)?.name || ""}`,
       ).includes(normalizeText(query)),
   );
   return (
@@ -1475,7 +1521,12 @@ function RuleManager({
         {visible.map((r) => (
           <div className="bb-rule" key={r.id}>
             <span>
-              “{r.contains}” → {canonicalCategory(r.category)} ·{" "}
+              “{r.contains}” →{" "}
+              {categoryTitle(
+                categorySettings(store),
+                canonicalCategory(r.category),
+              )}{" "}
+              ·{" "}
               {r.kind === "review"
                 ? "Categoria da assegnare"
                 : movementKinds[r.kind]}{" "}
@@ -1489,6 +1540,8 @@ function RuleManager({
                 disabled={busy}
                 onClick={() => {
                   setEditing(r);
+                  setRuleKind(r.kind);
+                  setRuleCategory(r.category);
                   setPreview(undefined);
                   setError("");
                 }}
@@ -1551,7 +1604,14 @@ function RuleManager({
       </div>
       <h3>{editing ? "Modifica regola" : "Nuova regola"}</h3>
       {editing && (
-        <button className="secondary" onClick={() => setEditing(undefined)}>
+        <button
+          className="secondary"
+          onClick={() => {
+            setEditing(undefined);
+            setRuleKind("");
+            setRuleCategory("");
+          }}
+        >
           Annulla modifica regola
         </button>
       )}
@@ -1594,6 +1654,8 @@ function RuleManager({
                 : [...rules, rule],
             });
             setEditing(undefined);
+            setRuleKind("");
+            setRuleCategory("");
             setPreview(undefined);
           } finally {
             setBusy(false);
@@ -1615,17 +1677,32 @@ function RuleManager({
             <select
               name="category"
               required
-              defaultValue={editing?.category || ""}
+              value={ruleCategory}
+              onChange={(e) => setRuleCategory(e.target.value)}
             >
               <option value="">Scegli categoria</option>
-              {catalog.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
+              {catalog
+                .filter((c) => categoryAllowed(c, ruleKind))
+                .map((c) => (
+                  <option key={c} value={c}>
+                    {categoryTitle(categorySettings(store), c)}
+                  </option>
+                ))}
             </select>
           </label>
           <label>
             Tipo della regola
-            <select name="kind" required defaultValue={editing?.kind || ""}>
+            <select
+              name="kind"
+              required
+              value={ruleKind}
+              onChange={(e) => {
+                setRuleKind(e.target.value);
+                if (!categoryAllowed(ruleCategory, e.target.value))
+                  setRuleCategory("");
+              }}
+            >
+              <option value="">Scegli tipo</option>
               {Object.entries(selectableMovementKinds).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -1678,8 +1755,13 @@ function RuleManager({
             )
             .map((m) => (
               <p key={m.id}>
-                {m.date} · {hidden ? "Descrizione nascosta" : m.description} →{" "}
-                {m.category} · {movementKinds[kindOf(m)]}
+                {displayDate(m.date)} ·{" "}
+                {hidden ? "Descrizione nascosta" : m.description} →{" "}
+                {categoryTitle(
+                  categorySettings(store),
+                  m.category || "Da categorizzare",
+                )}{" "}
+                · {movementKinds[kindOf(m)]}
               </p>
             ))}
           <button
