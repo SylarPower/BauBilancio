@@ -531,6 +531,7 @@ export default function App({
                     <Movements
                       key={page}
                       store={store}
+                      filterStore={savedStore}
                       hidden={hidden}
                       onSave={update}
                       onImport={() =>

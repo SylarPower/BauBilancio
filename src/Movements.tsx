@@ -21,6 +21,7 @@ import {
 } from "./movement-categories";
 export default function Movements({
   store,
+  filterStore = store,
   onSave,
   onImport,
   hidden = false,
@@ -33,6 +34,7 @@ export default function Movements({
   view?: "register" | "insights";
   catalog?: string[];
   store: Store;
+  filterStore?: Store;
   onSave: (s: Store) => void | Promise<void>;
   onImport: () => void;
 }) {
@@ -100,7 +102,14 @@ export default function Movements({
     !amountError &&
     (!lower || new Decimal(m.amount).gte(lower)) &&
     (!upper || new Decimal(m.amount).lte(upper));
-  const periodMovements = store.movements.filter(
+  // Register membership/order use the saved values until the draft is committed.
+  // Render the current draft values, so edits remain visible without rows disappearing.
+  const matchingStore = view === "register" ? filterStore : store;
+  const drafts = new Map(store.movements.map((m) => [m.id, m]));
+  const reviewCount = matchingStore.movements.filter(
+    (m) => categoryOf(m) === "Da categorizzare" && m.currency === currency,
+  ).length;
+  const periodMovements = matchingStore.movements.filter(
     (m) =>
       (!account || m.assetId === account) &&
       (!kind || directionOf(m) === kind) &&
@@ -135,7 +144,8 @@ export default function Movements({
                       ? names(a.assetId).localeCompare(names(b.assetId), "it")
                       : b.date.localeCompare(a.date);
       return result || a.id.localeCompare(b.id);
-    });
+    })
+    .map((m) => drafts.get(m.id) ?? m);
   const catalog = providedCatalog || movementCatalog(store.movements);
   const summary = movementSummary(filtered),
     format = (n: { toString: () => string }) =>
@@ -145,14 +155,23 @@ export default function Movements({
             style: "currency",
             currency,
           }).format(Number(n.toString()));
-  const signed = (value: Decimal) =>
-    hidden
-      ? "••••••"
-      : new Intl.NumberFormat("it-IT", {
-          style: "currency",
-          currency,
-          signDisplay: "exceptZero",
-        }).format(value.toNumber());
+  const signed = (value: Decimal) => {
+    if (hidden) return "••••••";
+    const parts = new Intl.NumberFormat("it-IT", {
+      style: "currency",
+      currency,
+      signDisplay: "exceptZero",
+    }).formatToParts(value.toNumber());
+    return parts.map((part, i) =>
+      part.type === "decimal" || part.type === "fraction" ? (
+        <span className="amount-decimal" key={i}>
+          {part.value}
+        </span>
+      ) : (
+        part.value
+      ),
+    );
+  };
   const comparisonRange =
     compareMode === "custom"
       ? { from: compareFrom, to: compareTo }
@@ -373,7 +392,12 @@ export default function Movements({
                 onChange={(e) => setCategory(e.target.value)}
               >
                 <option value="">Tutte le categorie</option>
-                {[...new Set(store.movements.map(categoryOf))]
+                {[
+                  ...new Set([
+                    ...(category ? [category] : []),
+                    ...matchingStore.movements.map(categoryOf),
+                  ]),
+                ]
                   .sort()
                   .map((c) => (
                     <option key={c}>{c}</option>
@@ -495,7 +519,7 @@ export default function Movements({
     compareMode === "custom" ? "al periodo scelto" : "al periodo precedente";
   return (
     <>
-      {view === "insights" &&
+      {(view === "insights" || category === "Da categorizzare") &&
         category &&
         floatingHost &&
         createPortal(
@@ -511,12 +535,16 @@ export default function Movements({
                 setPage(0);
                 requestAnimationFrame(() =>
                   document
-                    .querySelector<HTMLElement>(".movement-summary h2")
+                    .querySelector<HTMLElement>(
+                      view === "register"
+                        ? ".movement-register h2"
+                        : ".movement-summary h2",
+                    )
                     ?.focus({ preventScroll: true }),
                 );
               }}
             >
-              Tutte le categorie
+              {view === "register" ? "Tutti i movimenti" : "Tutte le categorie"}
             </button>
           </aside>,
           floatingHost,
@@ -624,7 +652,7 @@ export default function Movements({
       {view === "register" && (
         <section className="card content-card movement-register">
           <div className="register-heading">
-            <h2>{filtered.length} movimenti</h2>
+            <h2 tabIndex={-1}>{filtered.length} movimenti</h2>
             <label>
               Ordina per
               <select
@@ -650,40 +678,35 @@ export default function Movements({
             le classificazioni insieme. Le tue correzioni restano prioritarie
             nelle importazioni successive.
           </p>
-          <div className="review-banner">
-            <div>
-              <strong>
-                {
-                  store.movements.filter(
-                    (m) =>
-                      categoryOf(m) === "Da categorizzare" &&
-                      m.currency === currency,
-                  ).length
-                }{" "}
-                da categorizzare · {currency}
-              </strong>
-              <p>
-                Già inclusi in entrate, uscite e saldi. Assegna una categoria
-                per completare il dettaglio.
-              </p>
+          {reviewCount > 0 && (
+            <div className="review-banner">
+              <div>
+                <strong>
+                  {reviewCount} da categorizzare · {currency}
+                </strong>
+                <p>
+                  Già inclusi in entrate, uscite e saldi. Assegna una categoria
+                  per completare il dettaglio.
+                </p>
+              </div>
+              <button
+                className="secondary"
+                onClick={() => {
+                  setKind("");
+                  setSearch("");
+                  setAccount("");
+                  setCategory("Da categorizzare");
+                  setFrom("");
+                  setTo("");
+                  setMinAmount("");
+                  setMaxAmount("");
+                  setPage(0);
+                }}
+              >
+                Mostra da categorizzare
+              </button>
             </div>
-            <button
-              className="secondary"
-              onClick={() => {
-                setKind("");
-                setSearch("");
-                setAccount("");
-                setCategory("Da categorizzare");
-                setFrom("");
-                setTo("");
-                setMinAmount("");
-                setMaxAmount("");
-                setPage(0);
-              }}
-            >
-              Mostra da categorizzare
-            </button>
-          </div>
+          )}
           <fieldset disabled={bulkBusy} className="bulk-tools online-workspace">
             <legend>Modifica più movimenti</legend>
             <label className="check-label">

@@ -1416,3 +1416,23 @@ textarea {
     animation: none;
   }
 }
+.movement-total .amount-decimal {
+  font-size: 0.65em;
+  letter-spacing: 0;
+}
+/* The plot fits its card at every density; only the accessible data table may scroll. */
+.overview-plot-scroll {
+  overflow: visible;
+}
+.overview-chart .overview-svg,
+.overview-chart .overview-svg.single-period {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.overview-chart .overview-svg.single-period text {
+  font-size: 12px;
+}
+.overview-chart .overview-svg.single-period .axis-unit {
+  font-size: 10px;
+}

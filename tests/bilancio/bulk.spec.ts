@@ -173,3 +173,72 @@ test("linked transfers retain type in bulk, compact mobile controls do not overf
     ),
   ).toBe(true);
 });
+
+for (const width of [320, 1440])
+  test(`uncategorized rows stay until save, banner hides at zero, floating reset ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await setup(page);
+    await page.getByRole("button", { name: "Mostra da categorizzare" }).click();
+    const reset = page.getByRole("button", {
+      name: "Tutti i movimenti",
+      exact: true,
+    });
+    await expect(reset).toBeInViewport();
+    for (let i = 0; i < 3; i++) {
+      await page
+        .locator(".movement-row")
+        .nth(i)
+        .getByLabel("Categoria del movimento")
+        .selectOption("Shopping");
+      await expect(page.locator(".movement-row")).toHaveCount(3);
+    }
+    await expect(page.locator(".review-banner")).toContainText(
+      "3 da categorizzare",
+    );
+    await expect(reset).toBeInViewport();
+    expect(cloud.writes).toBe(0);
+    const dock = page.locator(".workspace-floating-actions");
+    expect(
+      await dock.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top >= 0 &&
+          el.getBoundingClientRect().right <= innerWidth,
+      ),
+    ).toBe(true);
+    await page
+      .getByRole("button", { name: "Salva modifiche", exact: true })
+      .click();
+    await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+    await expect(page.locator(".movement-row")).toHaveCount(0);
+    await expect(page.locator(".review-banner")).toHaveCount(0);
+    await expect(reset).toBeInViewport();
+    await reset.click();
+    await expect(page.locator(".movement-row")).toHaveCount(3);
+    await expect(page.locator(".review-banner")).toHaveCount(0);
+    expect(cloud.writes).toBe(1);
+  });
+
+test("search on category uses saved rows until commit, cancel restores edited values", async ({
+  page,
+}) => {
+  const cloud = await setup(page);
+  await page.locator(".movement-filter-panel > summary").click();
+  await page.getByRole("textbox", { name: "Cerca" }).fill("Da categorizzare");
+  await page
+    .locator(".movement-row")
+    .first()
+    .getByLabel("Categoria del movimento")
+    .selectOption("Casa");
+  await expect(page.locator(".movement-row")).toHaveCount(3);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "Annulla bozza", exact: true })
+    .click();
+  await expect(page.locator(".movement-row")).toHaveCount(3);
+  await expect(
+    page.locator(".movement-row").first().getByLabel("Categoria del movimento"),
+  ).toHaveValue("Da categorizzare");
+  expect(cloud.writes).toBe(0);
+});
