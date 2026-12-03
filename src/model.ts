@@ -71,6 +71,7 @@ export type Movement = {
   performanceFlow?: string;
 };
 export type Store = {
+  categoryPresentation?: Record<string, { name: string; description: string }>;
   bilancioVersion?: 1;
   categoryCatalogVersion?: 2 | 3;
   customCategories?: string[];

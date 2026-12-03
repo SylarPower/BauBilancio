@@ -1,3 +1,4 @@
+import { useCategoryPresentation, displayDate } from "./presentation";
 import { useRef, useState } from "react";
 import { uid, today, type Store } from "./model";
 import {
@@ -15,6 +16,7 @@ export default function FideuramImporter({
   onSave: (s: Store) => void | Promise<void>;
   onClose: () => void;
 }) {
+  const { title: categoryTitle } = useCategoryPresentation();
   const [rows, setRows] = useState<BankRow[]>([]),
     [preview, setPreview] = useState<BankPreview[] | null>(null),
     [source, setSource] = useState(""),
@@ -310,12 +312,12 @@ export default function FideuramImporter({
                 {preview.map((r, i) => (
                   <tr key={i}>
                     <td>
-                      {r.row} · {r.date || "—"}
+                      {r.row} · {r.date ? displayDate(r.date) : "—"}
                     </td>
                     <td>
                       {r.operation}
                       <small>{r.details}</small>
-                      <small>{r.category}</small>
+                      <small>{categoryTitle(r.category)}</small>
                     </td>
                     <td>
                       {r.amount || "—"} {r.currency}
@@ -351,10 +353,10 @@ export default function FideuramImporter({
                           </label>
                           <p>
                             Attuale:{" "}
-                            {
+                            {displayDate(
                               store.movements.find((m) => m.id === r.matchId)
-                                ?.date
-                            }{" "}
+                                ?.date || "",
+                            )}{" "}
                             ·{" "}
                             {
                               store.movements.find((m) => m.id === r.matchId)
@@ -366,10 +368,10 @@ export default function FideuramImporter({
                                 ?.description
                             }{" "}
                             ·{" "}
-                            {
+                            {categoryTitle(
                               store.movements.find((m) => m.id === r.matchId)
-                                ?.category
-                            }
+                                ?.category || "Da categorizzare",
+                            )}
                           </p>
                           <label>
                             Risoluzione riga {r.row}

@@ -107,7 +107,7 @@ for (const width of [320, 650, 960, 1440])
     ).toBe(true);
     await page.getByLabel("Fine periodo", { exact: true }).fill("2025-03-15");
     await page.getByLabel("Fine confronto").fill("2025-02-15");
-    await expect(comparison).toContainText("2025-02-15");
+    await expect(comparison).toContainText("15/02/25");
     for (const name of ["Movimenti", "Conti e categorie", "Dashboard"]) {
       await page
         .getByRole("navigation")

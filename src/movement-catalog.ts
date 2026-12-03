@@ -84,7 +84,6 @@ export const categoryHelp = [
     "Interessi, dividendi e affitti ricevuti",
     "Rendite e canoni di locazione ricevuti.",
   ],
-  ["Istruzione", "Scuola, università, corsi e materiale didattico."],
   ["Ristoranti e bar", "Pasti fuori, bar e consegne a domicilio."],
   ["Salute", "Visite, farmaci, dentista e cura personale."],
   ["Shopping", "Abbigliamento, accessori e acquisti personali."],

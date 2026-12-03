@@ -1,3 +1,4 @@
+import { displayDate } from "./presentation";
 import { useEffect, useRef, useState } from "react";
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
@@ -79,16 +80,11 @@ export default function OverviewChart({
       maximumFractionDigits: 2,
     }).format(v);
   const dateLabel = (date: string) =>
-    period === "year"
-      ? date
-      : new Intl.DateTimeFormat(
-          "it-IT",
-          period === "month"
-            ? { month: "short", year: "2-digit" }
-            : { day: "numeric", month: "short" },
-        ).format(
-          new Date(date + (period === "month" ? "-01" : "") + "T12:00:00"),
-        );
+    date.length === 10
+      ? displayDate(date)
+      : date.length === 7
+        ? `${date.slice(5, 7)}/${date.slice(2, 4)}`
+        : date;
   const fmt = (v: Decimal) =>
     hidden
       ? "••••••"
@@ -280,7 +276,8 @@ export default function OverviewChart({
                           fill={j ? "var(--negative)" : "var(--positive)"}
                         >
                           <title>
-                            {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
+                            {dateLabel(date)} ·{" "}
+                            {j ? "Uscite nette" : "Entrate nette"}:{" "}
                             {fmt(new Decimal(value))}
                           </title>
                         </rect>
@@ -302,7 +299,8 @@ export default function OverviewChart({
                         fill={j ? "var(--negative)" : "var(--positive)"}
                       >
                         <title>
-                          {date} · {j ? "Uscite nette" : "Entrate nette"}:{" "}
+                          {dateLabel(date)} ·{" "}
+                          {j ? "Uscite nette" : "Entrate nette"}:{" "}
                           {fmt(key === "expense" ? v[key].neg() : v[key])}
                         </title>
                       </circle>
@@ -364,7 +362,7 @@ export default function OverviewChart({
             <tbody>
               {all.map(([date, v]) => (
                 <tr key={date}>
-                  <th scope="row">{date}</th>
+                  <th scope="row">{dateLabel(date)}</th>
                   <td>{fmt(v.income)}</td>
                   <td>{fmt(v.expense.neg())}</td>
                   <td>{fmt(v.income.sub(v.expense))}</td>

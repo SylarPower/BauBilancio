@@ -160,7 +160,7 @@ test("approved legacy catalogue upgrade keeps cash and raw labels, no write on l
   const category = page.getByLabel("Categoria del movimento");
   await expect(category).toHaveValue("Trasporti");
   const labels = await category.locator("option").allTextContents();
-  expect(labels).toHaveLength(19);
+  expect(labels).toHaveLength(17);
   expect(labels).not.toContain("Mobilità");
   expect(labels).toContain("Shopping");
   await category.selectOption("Alimentari");
@@ -277,4 +277,140 @@ test("rules can be searched edited without duplicates and removed only after con
   await expect(row).toHaveCount(0);
   expect(cloud.document!.rules).toHaveLength(0);
   expect(cloud.document!.movements).toHaveLength(1);
+});
+
+for (const width of [320, 1440])
+  test(`edit default category name and description without losing identity ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    await page.getByLabel("Cerca categoria").fill("prodotti quotidiani");
+    let item = page.locator(".category-manager-list li");
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("Alimentari");
+    await item
+      .getByRole("button", { name: "Modifica categoria", exact: true })
+      .click();
+    await page
+      .getByLabel("Nome categoria", { exact: true })
+      .fill("Spesa di casa");
+    await page
+      .getByRole("textbox", { name: "Descrizione categoria", exact: true })
+      .fill("Cibo e prodotti quotidiani");
+    await page
+      .getByRole("button", { name: "Salva categoria", exact: true })
+      .click();
+    await expect(
+      page.getByRole("form", { name: "Modifica categoria", exact: true }),
+    ).toHaveCount(0);
+    await expect(item).toContainText("Spesa di casa");
+    expect(cloud.document!.categoryPresentation!.Alimentari).toEqual({
+      name: "Spesa di casa",
+      description: "Cibo e prodotti quotidiani",
+    });
+    expect(cloud.document!.movements[0]).toMatchObject({
+      amount: "-10",
+      category: "Svago storico",
+    });
+    await page.reload();
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Movimenti", exact: true })
+      .click();
+    const options = page
+      .locator(".movement-row")
+      .first()
+      .getByLabel("Categoria del movimento");
+    await expect(options.locator('option[value="Alimentari"]')).toHaveText(
+      "Spesa di casa",
+    );
+    await expect(options.locator('option[value="Istruzione"]')).toHaveCount(0);
+    await expect(options.locator('option[value="Altre entrate"]')).toHaveCount(
+      0,
+    );
+    await options.selectOption("Alimentari");
+    await page
+      .getByRole("button", { name: "Salva modifiche", exact: true })
+      .click();
+    await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+    expect(cloud.document!.movements[0]).toMatchObject({
+      amount: "-10",
+      category: "Alimentari",
+    });
+    await page.screenshot({
+      path: `test-results/edited-category-${width}.png`,
+      fullPage: true,
+    });
+  });
+
+test("refund sign remains an indication without blocking alert; opposite categories are excluded", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  const row = page.locator(".movement-row").first();
+  let dialogs = 0;
+  page.on("dialog", async (dialog) => {
+    dialogs++;
+    await dialog.dismiss();
+  });
+  await row
+    .getByRole("combobox", { name: "Tipo", exact: true })
+    .selectOption("income");
+  await expect(
+    row.getByRole("combobox", { name: "Tipo", exact: true }),
+  ).toHaveValue("income");
+  expect(dialogs).toBe(0);
+  await expect(
+    row
+      .getByLabel("Categoria del movimento")
+      .locator('option[value="Altre uscite"]'),
+  ).toHaveCount(0);
+  await row
+    .getByRole("combobox", { name: "Tipo", exact: true })
+    .selectOption("expense");
+  expect(dialogs).toBe(0);
+  await expect(
+    row
+      .getByLabel("Categoria del movimento")
+      .locator('option[value="Altre entrate"]'),
+  ).toHaveCount(0);
+  expect(cloud.writes).toBe(0);
+});
+
+test("short date fields display and save ISO dates, invalid dates cannot be submitted", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  await page
+    .locator(".movement-row")
+    .first()
+    .getByRole("button", { name: "Modifica movimento", exact: true })
+    .click();
+  const date = page.getByLabel("Data", { exact: true });
+  await expect(date).toHaveValue("01/01/25");
+  await date.fill("30/02/25");
+  const writes = cloud.writes;
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Salva", exact: true })
+    .click();
+  expect(cloud.writes).toBe(writes);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await date.fill("28/02/25");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Salva", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(cloud.document!.movements[0].date).toBe("2025-02-28");
+  await expect(page.locator(".movement-row").first()).toContainText("28/02/25");
 });

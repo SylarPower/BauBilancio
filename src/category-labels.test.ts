@@ -59,7 +59,7 @@ it("never recreates bank aliases or ambiguous categories in menus", () => {
   for (const label of ["Famiglia", "Rimborsi", "Qualcosa di nuovo"])
     expect(bankCategory(label)).toBe("Da categorizzare");
   expect(new Set(canonicalCategories).size).toBe(canonicalCategories.length);
-  expect(movementCatalog([])).toHaveLength(19);
+  expect(movementCatalog([])).toHaveLength(18);
   expect(
     movementCatalog([], ["Trasporti", "Auto"]).filter((c) => c === "Trasporti"),
   ).toHaveLength(1);

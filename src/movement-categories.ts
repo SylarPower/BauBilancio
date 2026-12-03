@@ -248,6 +248,11 @@ export function editClassification(
   )
     next.movementKind = new Decimal(m.amount).lt(0) ? "expense" : "income";
   if (m.transferId) next.movementKind = "transfer";
+  if (
+    (directionOf(next) === "income" && next.category === "Altre uscite") ||
+    (directionOf(next) === "expense" && next.category === "Altre entrate")
+  )
+    next.category = "Da categorizzare";
   return next;
 }
 

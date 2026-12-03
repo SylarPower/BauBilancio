@@ -9,7 +9,6 @@ export const canonicalCategories = [
   "Casa",
   "Da categorizzare",
   "Interessi, dividendi e affitti ricevuti",
-  "Istruzione",
   "Ristoranti e bar",
   "Salute",
   "Shopping",
@@ -28,6 +27,7 @@ const key = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 const aliases: Record<string, string> = {
+  istruzione: "Da categorizzare",
   "generi alimentari e supermercato": "Alimentari",
   "abbigliamento e accessori": "Shopping",
   carburanti: "Trasporti",
