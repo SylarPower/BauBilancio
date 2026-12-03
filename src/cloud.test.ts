@@ -366,3 +366,66 @@ for (const [status, code, message] of [
     expect(f).toHaveBeenCalledTimes(4);
     expect(cloudActive()).toBe(false);
   });
+
+import { recordFields } from "./cloud-records";
+import { emptyBilancio, newAccount } from "./bilancio";
+it("v2 read followed by one correction sends only changed movement and revision with original updateTime", async () => {
+  const s = emptyBilancio();
+  s.assets = [newAccount("Test", "", "EUR", "", "")];
+  s.movements = [
+    {
+      id: "synthetic",
+      assetId: s.assets[0].id,
+      date: "2026-02-10",
+      amount: "-7",
+      currency: "EUR",
+      description: "Example",
+      category: "Alimentari",
+      movementKind: "expense",
+    },
+  ];
+  const fields = { ...recordFields(s), revision: { integerValue: "8" } };
+  const f = mock(
+    json(login),
+    json(user),
+    json({ fields, updateTime: "rev-8" }),
+    json(commit(9)),
+  );
+  expect(await cloudOpen("a", "b")).toEqual(s);
+  s.movements[0].category = "Shopping";
+  await cloudSave(s);
+  expect(f).toHaveBeenCalledTimes(4);
+  const write = JSON.parse(f.mock.calls[3][1].body).writes[0];
+  expect(write.currentDocument).toEqual({ updateTime: "rev-8" });
+  expect(write.updateMask.fieldPaths).toHaveLength(2);
+  expect(write.updateMask.fieldPaths).toContain("revision");
+  expect(write.update.fields.payload).toBeUndefined();
+  expect(write.update.fields.records.mapValue.fields.assets).toBeUndefined();
+  expect(write.update.fields.revision.integerValue).toBe("9");
+});
+it("legacy archive is migrated only at explicit changed save, atomically with revision", async () => {
+  const f = mock(json(login), json(user), json(saved()), json(commit(2)));
+  const s = await cloudOpen("a", "b");
+  expect(f).toHaveBeenCalledTimes(3);
+  await cloudSave({ ...s, customCategories: ["Test"] });
+  const write = JSON.parse(f.mock.calls[3][1].body).writes[0];
+  expect(write.update.fields.storageVersion.integerValue).toBe("2");
+  expect(write.updateMask.fieldPaths).toEqual([
+    "storageVersion",
+    "payload",
+    "records",
+    "revision",
+  ]);
+});
+it("future storage versions fail closed instead of treating them as legacy", async () => {
+  mock(
+    json(login),
+    json(user),
+    json({
+      ...saved(),
+      fields: { ...saved().fields, storageVersion: { integerValue: "3" } },
+    }),
+  );
+  await expect(cloudOpen("a", "b")).rejects.toThrow("leggere");
+  expect(cloudActive()).toBe(false);
+});

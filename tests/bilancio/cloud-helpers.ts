@@ -1,3 +1,4 @@
+import { readRecordFields, type Fields } from "../../src/cloud-records";
 import { expect, type Page } from "@playwright/test";
 import type { Store } from "../../src/model";
 export async function mockCloud(page: Page) {
@@ -6,6 +7,7 @@ export async function mockCloud(page: Page) {
     reads = 0,
     writes = 0,
     fail = false;
+  let fields: Fields | undefined;
   await page.route(
     /^https:\/\/(identitytoolkit|firestore|securetoken)\.googleapis\.com\//,
     async (route) => {
@@ -38,7 +40,7 @@ export async function mockCloud(page: Page) {
         return document
           ? route.fulfill({
               json: {
-                fields: {
+                fields: fields || {
                   payload: { stringValue: JSON.stringify(document) },
                   revision: { integerValue: String(revision) },
                 },
@@ -63,7 +65,30 @@ export async function mockCloud(page: Page) {
             status: 409,
             json: { error: { status: "FAILED_PRECONDITION" } },
           });
-        document = JSON.parse(write.update.fields.payload.stringValue);
+        if (!write.updateMask) fields = write.update.fields;
+        else {
+          fields ??= {
+            payload: { stringValue: JSON.stringify(document) },
+            revision: { integerValue: String(revision) },
+          };
+          for (const path of write.updateMask.fieldPaths) {
+            const parts = path.split(".");
+            let dest: any = fields,
+              source: any = write.update.fields;
+            for (const part of parts.slice(0, -1)) {
+              dest[part] ??= { mapValue: { fields: {} } };
+              dest = dest[part].mapValue.fields;
+              source = source?.[part]?.mapValue?.fields;
+            }
+            const name = parts.at(-1)!;
+            if (source?.[name]) dest[name] = source[name];
+            else delete dest[name];
+          }
+        }
+        document =
+          fields!.storageVersion?.integerValue === "2"
+            ? readRecordFields(fields!)
+            : JSON.parse(fields!.payload.stringValue!);
         revision++;
         return route.fulfill({
           json: { writeResults: [{ updateTime: "revision-" + revision }] },
@@ -87,6 +112,7 @@ export async function mockCloud(page: Page) {
     },
     set remote(s: Store) {
       document = s;
+      fields = undefined;
       revision++;
     },
   };

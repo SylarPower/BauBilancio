@@ -44,3 +44,20 @@ Dopo le verifiche: merge della PR e Pages **main → /docs**. Non pubblicare una
 `firebase.json` contiene solo configurazione delle regole e dell’emulator; non crea Hosting o servizi a pagamento. Con Firebase CLI già autorizzata al progetto dedicato è possibile distribuire **solo** le regole con `firebase deploy --only firestore:rules --project baupatrimonio-b99c3`. Non distribuire configurazioni globali su altri progetti.
 
 I test `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run test:db` usano `demo-baupatrimonio` e rifiutano host non locali. Richiedono Java e Firestore Emulator in esecuzione. `npm run test:db:legacy` verifica solo il vecchio schema PostgreSQL e non certifica Firebase.
+
+## Rilascio obbligatoriamente coordinato: formato incrementale v2 (PR18)
+
+**Bloccare merge e pubblicazione frontend finché regole e verifica backend non sono confermate.** Le vecchie regole rifiutano il nuovo campo `records`: non fare affidamento sul solo esito dei test REST simulati.
+
+1. Eseguire i test `tests/firestore.mjs` con Java/Firestore Emulator locale e le nuove regole. Coprono anche migrazione legacy, aggiornamento annidato, revisione, isolamento e rifiuto del downgrade.
+2. Esportare un backup privato dalla versione esistente, senza inserirlo in Git/chat. Verificare le nuove regole in staging con dati sintetici.
+3. Nel SOLO progetto `baupatrimonio-b99c3` pubblicare il file aggiornato `firestore.rules` tramite console come sopra. Le regole continuano ad accettare i documenti legacy finché non migrati. Nessuna migrazione viene fatta pubblicando le regole.
+4. Disabilitare gli indici automatici dei campi `vaults.payload` e `vaults.records` (anche i discendenti). L'app usa get su percorso noto, mai query su questi campi. Le esenzioni sono in `firestore.indexes.json`; con CLI amministrativa già autorizzata il comando è `firebase deploy --only firestore:rules,firestore:indexes --project baupatrimonio-b99c3`. Verificare eventuali configurazioni aggiuntive del progetto prima di confermare operazioni CLI sugli indici. Non distribuire Hosting o altri progetti.
+5. Da build staging, creare un archivio sintetico, salvare, cambiare una categoria, controllare che il secondo commit contenga un solo record e revisione, ricaricare da altra sessione e verificare gli importi. Provare conflitto e cancellazione di una coppia di trasferimento, senza usare il vero archivio per prove distruttive.
+6. Solo dopo conferma regole/backend: merge e release Pages. Il client legge v1 e v2. Il primo salvataggio effettivamente modificato di un archivio v1 lo converte atomicamente; il solo accesso non scrive e un no-op non migra.
+
+V2 mantiene un unico documento con metadati/ordine in `payload` e mappe di record JSON per ID in `records`. L'updateMask invia soltanto record cambiati/eliminati, metadati quando cambiano e revisione. Resta UNA scrittura documento per commit e una lettura documento all'accesso: risparmia traffico in scrittura, non promette minori scritture fatturate né letture parziali. Il limite Firestore del documento unico resta; il client rifiuta conservativamente involucri oltre 900.000 byte. Migrazioni di archivi legacy vicini al limite possono richiedere una successiva soluzione a documenti separati: nessuna riduzione automatica dei dati.
+
+Non tornare al vecchio frontend dopo una migrazione: non comprende il nuovo manifest. Le nuove regole impediscono downgrade del documento, ma l'app vecchia può non leggerlo. Conservare v2 in ogni hotfix; eventuali ripristini vanno pianificati usando il backup privato, non cancellando mappe o revisioni a mano.
+
+L'ambiente agente non ha CLI/Java o permessi amministrativi Firebase: test emulator e pubblicazione delle regole NON attestati dall'agente. Non condividere credenziali: usare la console già autenticata.

@@ -8,10 +8,21 @@ service cloud.firestore {
     }
     function validVault() {
       return request.resource.data.keys().hasAll(['payload', 'revision'])
-        && request.resource.data.keys().hasOnly(['payload', 'revision'])
         && request.resource.data.payload is string
         && request.resource.data.payload.size() <= 900000
-        && request.resource.data.revision is int;
+        && request.resource.data.revision is int
+        && (
+          (request.resource.data.keys().hasOnly(['payload','revision']))
+          || (request.resource.data.keys().hasOnly(['payload','revision','storageVersion','records'])
+            && request.resource.data.keys().hasAll(['storageVersion','records'])
+            && request.resource.data.storageVersion == 2
+            && request.resource.data.records is map
+            && request.resource.data.records.keys().hasAll(['assets','movements','imports'])
+            && request.resource.data.records.keys().hasOnly(['assets','movements','imports'])
+            && request.resource.data.records.assets is map
+            && request.resource.data.records.movements is map
+            && request.resource.data.records.imports is map)
+        );
     }
     match /vaults/{uid} {
       allow get: if owner(uid);
@@ -19,7 +30,10 @@ service cloud.firestore {
       allow create: if owner(uid) && validVault()
         && request.resource.data.revision == 1;
       allow update: if owner(uid) && validVault()
-        && request.resource.data.revision == resource.data.revision + 1;
+        && request.resource.data.revision == resource.data.revision + 1
+        // An old client must never overwrite a migrated archive.
+        && (!('storageVersion' in resource.data)
+          || ('storageVersion' in request.resource.data && request.resource.data.storageVersion == 2));
       allow delete: if false;
     }
     match /{document=**} {

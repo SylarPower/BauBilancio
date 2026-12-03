@@ -194,3 +194,46 @@ test("transfer is a category, direction types use Uscita and legacy trip labels 
     cloud.document?.movements.filter((m) => m.category === "Trasferimenti"),
   ).toHaveLength(0);
 });
+
+test("legacy migration then incremental category save survives reload without resending archive", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  const commits: any[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("documents:commit"))
+      commits.push(request.postDataJSON());
+  });
+  const row = page.locator(".movement-row").first();
+  await row.getByLabel("Categoria del movimento").selectOption("Shopping");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+  expect(commits[0].writes[0].update.fields.storageVersion.integerValue).toBe(
+    "2",
+  );
+  await row.getByLabel("Categoria del movimento").selectOption("Casa");
+  await page
+    .getByRole("button", { name: "Salva modifiche", exact: true })
+    .click();
+  await expect(page.locator(".draft-save-bar")).toHaveCount(0);
+  const write = commits[1].writes[0];
+  expect(write.updateMask.fieldPaths).toHaveLength(2);
+  expect(write.update.fields.payload).toBeUndefined();
+  expect(JSON.stringify(write).length).toBeLessThan(
+    JSON.stringify(commits[0].writes[0]).length / 5,
+  );
+  const expected = structuredClone(cloud.document);
+  await page.reload();
+  await expect(page.locator(".bb-save-state")).toHaveText("Salvato online");
+  expect(cloud.document).toEqual(expected);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
+  await expect(
+    page.locator(".movement-row").first().getByLabel("Categoria del movimento"),
+  ).toHaveValue("Casa");
+  expect(cloud.writes).toBe(2);
+});

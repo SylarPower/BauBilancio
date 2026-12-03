@@ -12,6 +12,7 @@ import {
   collection,
   getDocs,
   runTransaction,
+  updateDoc,
 } from "firebase/firestore";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -85,6 +86,43 @@ try {
     }),
   );
   assert.equal((await getDoc(doc(a, "vaults/alice"))).data().revision, 4);
+  // Versioned record maps: migration, partial changes, removals and downgrade protection.
+  const v2 = {
+    payload: JSON.stringify({ movements: ["one", "two"] }),
+    revision: 5,
+    storageVersion: 2,
+    records: {
+      assets: {},
+      movements: { r1: '{"id":"one"}', r2: '{"id":"two"}' },
+      imports: {},
+    },
+  };
+  await assertSucceeds(setDoc(doc(a, "vaults/alice"), v2));
+  await assertSucceeds(
+    updateDoc(doc(a, "vaults/alice"), {
+      "records.movements.r1": '{"id":"one","category":"Shopping"}',
+      revision: 6,
+    }),
+  );
+  assert.equal(
+    (await getDoc(doc(a, "vaults/alice"))).data().records.movements.r2,
+    v2.records.movements.r2,
+  );
+  await assertFails(
+    updateDoc(doc(a, "vaults/alice"), {
+      "records.movements.r2": "bad",
+      revision: 6,
+    }),
+  );
+  await assertFails(updateDoc(doc(b, "vaults/alice"), { revision: 7 }));
+  await assertFails(setDoc(doc(a, "vaults/alice"), { ...vault, revision: 7 }));
+  await assertFails(
+    setDoc(doc(a, "vaults/alice"), {
+      ...v2,
+      revision: 7,
+      records: { assets: {}, movements: [], imports: {} },
+    }),
+  );
   console.log(
     "PASS: isolamento Firestore, conferma email, schema, revisioni, limiti e accessi negati. Solo emulator.",
   );
