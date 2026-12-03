@@ -1416,3 +1416,168 @@ textarea {
     animation: none;
   }
 }
+.movement-total .amount-decimal {
+  font-size: 0.65em;
+  letter-spacing: 0;
+}
+/* The plot fits its card at every density; only the accessible data table may scroll. */
+.overview-plot-scroll {
+  overflow: visible;
+}
+.overview-chart .overview-svg,
+.overview-chart .overview-svg.single-period {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+.overview-chart .overview-svg.single-period text {
+  font-size: 12px;
+}
+.overview-chart .overview-svg.single-period .axis-unit {
+  font-size: 10px;
+}
+/* Two quiet flow metrics, then cash flow and a distinct end-of-period balance. */
+.movement-summary .movement-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.movement-summary .movement-metrics > .flow-secondary {
+  padding: 14px;
+  font-size: 12px;
+}
+.movement-summary .flow-secondary .movement-total {
+  font-size: clamp(18px, 2vw, 24px);
+}
+.movement-summary .closing-balance-metric {
+  border-top: 3px solid var(--accent);
+  background: var(--card);
+}
+.movement-summary .closing-balance-metric .movement-total {
+  font-size: clamp(24px, 2.6vw, 32px);
+}
+.closing-balance-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.manager-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.manager-toolbar label {
+  flex: 1;
+  min-width: 170px;
+}
+.manager-toolbar .check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.manager-toolbar > span {
+  font-size: 12px;
+  color: var(--muted);
+  padding-bottom: 12px;
+}
+.category-manager-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.category-manager-list li {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.category-manager-list strong {
+  font-size: 14px;
+}
+.category-manager-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.category-manager-list p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.rule-manager-list .bb-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.bb-rule > span {
+  flex: 1;
+  min-width: 170px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rule-removal {
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.rule-removal button + button {
+  margin-left: 8px;
+}
+@media (max-width: 1100px) {
+  .movement-summary .movement-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .category-manager-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .movement-summary .movement-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .movement-summary .movement-metrics > .flow-secondary {
+    display: flex;
+    padding: 12px;
+  }
+  .movement-summary .movement-metrics > .cashflow-metric,
+  .movement-summary .movement-metrics > .closing-balance-metric {
+    grid-column: 1/-1;
+  }
+  .closing-balance-note {
+    grid-column: 1/-1;
+  }
+  .movement-summary .flow-secondary .metric-change {
+    font-size: 11px;
+    text-align: left;
+  }
+  .movement-summary .flow-secondary .movement-total {
+    font-size: 19px;
+  }
+  .rule-actions button {
+    font-size: 12px;
+    padding: 10px;
+  }
+}

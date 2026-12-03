@@ -113,7 +113,9 @@ for (const width of [320, 1440])
     await expect(summary).toContainText("+100,00");
     await expect(summary.getByLabel("Variazione entrate")).toHaveText("-90%");
     await expect(summary.getByLabel("Variazione uscite")).toHaveText("+100%");
-    await expect(summary.getByLabel("Variazione saldo")).toHaveText("-91%");
+    await expect(summary.getByLabel("Variazione flusso di cassa")).toHaveText(
+      "-91%",
+    );
     await expect(
       page.getByRole("heading", { name: "Rispetto al periodo precedente" }),
     ).toHaveCount(0);
@@ -412,5 +414,127 @@ for (const width of [320, 1440])
     await page.clock.runFor(6000);
     await expect(toast).toHaveCount(0);
     await expect(page.locator(".draft-save-bar")).toBeVisible();
+    expect(cloud.writes).toBe(0);
+  });
+
+for (const width of [320, 390, 768, 1440])
+  test(`summary decimals smaller and dense chart fits card ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    const s = structuredClone(cloud.document!);
+    s.movements = Array.from({ length: 28 }, (_, i) => ({
+      id: `dense-${i}`,
+      assetId: s.assets[0].id,
+      date: `2026-02-${String(i + 1).padStart(2, "0")}`,
+      amount: i % 2 ? "125.37" : "-37.29",
+      currency: "EUR",
+      description: "Dense sample",
+      category: "Alimentari",
+      movementKind: i % 2 ? "income" : "expense",
+    }));
+    cloud.remote = s;
+    await page.reload();
+    for (const total of await page
+      .locator(".movement-total")
+      .filter({ has: page.locator(".amount-decimal") })
+      .all()) {
+      await expect(total.locator(".amount-decimal")).toHaveCount(2);
+      expect(
+        await total.evaluate(
+          (el) =>
+            parseFloat(
+              getComputedStyle(el.querySelector(".amount-decimal")!).fontSize,
+            ) < parseFloat(getComputedStyle(el).fontSize),
+        ),
+      ).toBe(true);
+      await expect(total.locator(".amount-decimal").first()).toHaveText(",");
+    }
+    const plot = page.locator(".overview-plot-scroll");
+    await expect(page.locator(".daily-flow-bar")).toHaveCount(56);
+    expect(
+      await plot.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await page
+        .locator(".overview-svg")
+        .evaluate((el) => !/NaN|Infinity/.test(el.outerHTML)),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/dense-fit-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Nascondi importi", exact: true })
+      .click();
+    await expect(page.locator(".amount-decimal")).toHaveCount(0);
+  });
+
+for (const width of [320, 1440])
+  test(`cashflow and end-of-period account balance are separate ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    const s = structuredClone(cloud.document!);
+    s.assets[0].details.openingAmount = "1000";
+    s.assets[0].details.openingDate = "2026-01-31";
+    s.movements.push({
+      id: "transfer-single",
+      assetId: s.assets[0].id,
+      date: "2026-02-15",
+      amount: "-20",
+      currency: "EUR",
+      description: "Passaggio tra conti",
+      category: "Trasferimenti",
+      movementKind: "transfer",
+    });
+    cloud.remote = s;
+    await page.reload();
+    const closing = page.locator(".closing-balance-metric");
+    await expect(page.locator(".cashflow-metric")).toContainText(
+      "Flusso di cassa",
+    );
+    await expect(page.locator(".cashflow-metric")).toContainText("+90,00");
+    await expect(closing).toContainText("+1070,00");
+    await expect(closing).toContainText("2026-02-28");
+    await page
+      .locator(".category-chart-list")
+      .getByRole("button", { name: /Alimentari/ })
+      .click();
+    await expect(closing).toContainText("+1070,00");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const sizes = await page
+      .locator(".movement-metrics")
+      .evaluate((el) => ({
+        secondary: parseFloat(
+          getComputedStyle(el.querySelector(".flow-secondary .movement-total")!)
+            .fontSize,
+        ),
+        primary: parseFloat(
+          getComputedStyle(
+            el.querySelector(".cashflow-metric .movement-total")!,
+          ).fontSize,
+        ),
+      }));
+    expect(sizes.secondary).toBeLessThan(sizes.primary);
+    await page.screenshot({
+      path: `test-results/four-metrics-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Nascondi importi", exact: true })
+      .click();
+    await expect(closing.locator(".movement-total")).toHaveText("••••••");
     expect(cloud.writes).toBe(0);
   });

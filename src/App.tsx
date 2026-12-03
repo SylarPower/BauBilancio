@@ -1,3 +1,5 @@
+import { categoryHelp } from "./movement-catalog";
+import CategoryOverview from "./CategoryOverview";
 import Toast from "./Toast";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -31,11 +33,7 @@ import {
 } from "./bilancio";
 import { canonicalCategory } from "./category-labels";
 import CategoryConsolidation from "./CategoryConsolidation";
-import {
-  movementCatalog,
-  categoryHelp,
-  upgradeCategoryCatalog,
-} from "./movement-catalog";
+import { movementCatalog, upgradeCategoryCatalog } from "./movement-catalog";
 import {
   categoryOf,
   kindOf,
@@ -531,6 +529,7 @@ export default function App({
                     <Movements
                       key={page}
                       store={store}
+                      filterStore={savedStore}
                       hidden={hidden}
                       onSave={update}
                       onImport={() =>
@@ -633,11 +632,11 @@ export default function App({
                           categorie aiutano a leggere i dati, non cambiano il
                           segno o il saldo delle operazioni.
                         </p>
-                        <div className="bb-chips">
-                          {catalog.map((c) => (
-                            <span key={c}>{c}</span>
-                          ))}
-                        </div>
+                        <CategoryOverview
+                          store={store}
+                          catalog={catalog}
+                          onSave={commit}
+                        />
                         <details>
                           <summary>Quale categoria scegliere?</summary>
                           <dl className="category-help">
@@ -1414,6 +1413,22 @@ function RuleManager({
   const [preview, setPreview] = useState<Store>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState(""),
+    [scope, setScope] = useState(""),
+    [editing, setEditing] = useState<NonNullable<Store["rules"]>[number]>(),
+    [removeId, setRemoveId] = useState("");
+  useEffect(() => {
+    setPreview(undefined);
+    setRemoveId("");
+  }, [store]);
+  const rules = store.rules || [];
+  const visible = rules.filter(
+    (r) =>
+      (!scope || (scope === "all" ? !r.accountId : r.accountId === scope)) &&
+      normalizeText(
+        `${r.contains} ${canonicalCategory(r.category)} ${store.assets.find((a) => a.id === r.accountId)?.name || ""}`,
+      ).includes(normalizeText(query)),
+  );
   return (
     <section className="card content-card">
       <h2>Regole automatiche</h2>
@@ -1423,70 +1438,186 @@ function RuleManager({
         tipo automatico segue il segno dell’importo, salvo un tipo scelto
         esplicitamente nelle regole. Le correzioni manuali restano prioritarie.
       </p>
-      {(store.rules || []).map((r) => (
-        <div className="bb-rule" key={r.id}>
-          <span>
-            “{r.contains}” → {canonicalCategory(r.category)} ·{" "}
-            {r.kind === "review"
-              ? "Categoria da assegnare"
-              : movementKinds[r.kind]}{" "}
-            ·{" "}
-            {store.assets.find((a) => a.id === r.accountId)?.name ||
-              "Tutti i conti"}
-          </span>
-          <button
-            disabled={busy}
-            className="secondary"
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await onSave({
-                  ...store,
-                  rules: store.rules!.filter((x) => x.id !== r.id),
-                });
-                setPreview(undefined);
-              } catch (e) {
-                setError((e as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Rimuovi regola
-          </button>
-        </div>
-      ))}
+      <div className="manager-toolbar">
+        <label>
+          Cerca regola
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Testo, categoria o conto"
+          />
+        </label>
+        <label>
+          Filtra ambito
+          <select value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="">Tutti gli ambiti</option>
+            <option value="all">Regole per tutti i conti</option>
+            {store.assets.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span>
+          {visible.length} di {rules.length} regole
+        </span>
+      </div>
+      {!visible.length && (
+        <p className="insight-empty">
+          {rules.length
+            ? "Nessuna regola corrisponde ai filtri."
+            : "Nessuna regola. Aggiungi un testo riconoscibile e scegli categoria e conto."}
+        </p>
+      )}
+      <div className="rule-manager-list">
+        {visible.map((r) => (
+          <div className="bb-rule" key={r.id}>
+            <span>
+              “{r.contains}” → {canonicalCategory(r.category)} ·{" "}
+              {r.kind === "review"
+                ? "Categoria da assegnare"
+                : movementKinds[r.kind]}{" "}
+              ·{" "}
+              {store.assets.find((a) => a.id === r.accountId)?.name ||
+                "Tutti i conti"}
+            </span>
+            <div className="rule-actions">
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setEditing(r);
+                  setPreview(undefined);
+                  setError("");
+                }}
+              >
+                Modifica regola
+              </button>
+              <button
+                disabled={busy}
+                className="secondary"
+                onClick={() => {
+                  setRemoveId(r.id);
+                  setError("");
+                }}
+              >
+                Rimuovi regola
+              </button>
+            </div>
+            {removeId === r.id && (
+              <div
+                className="rule-removal"
+                role="group"
+                aria-label="Conferma rimozione regola"
+              >
+                <p>
+                  Rimuovere questa regola? I movimenti già salvati non cambiano.
+                </p>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => setRemoveId("")}
+                >
+                  Annulla rimozione
+                </button>
+                <button
+                  disabled={busy}
+                  className="destructive"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await onSave({
+                        ...store,
+                        rules: store.rules!.filter((x) => x.id !== r.id),
+                      });
+                      setPreview(undefined);
+                      setRemoveId("");
+                      if (editing?.id === r.id) setEditing(undefined);
+                    } catch (e) {
+                      setError((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Conferma rimozione regola
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <h3>{editing ? "Modifica regola" : "Nuova regola"}</h3>
+      {editing && (
+        <button className="secondary" onClick={() => setEditing(undefined)}>
+          Annulla modifica regola
+        </button>
+      )}
       <Editor
+        key={editing?.id || `new-rule-${rules.length}`}
         onSubmit={async (f) => {
           const contains = text(f, "contains");
           if (!normalizeText(contains))
             throw Error("Inserisci un testo da riconoscere.");
-          await onSave({
-            ...store,
-            rules: [
-              ...(store.rules || []),
-              {
-                id: uid(),
-                contains,
-                category: text(f, "category"),
-                kind: text(f, "kind") as "income" | "expense" | "transfer",
-                ...(text(f, "account")
-                  ? { accountId: text(f, "account") }
-                  : {}),
-              },
-            ],
-          });
-          setPreview(undefined);
+          if (!editing && rules.length >= 200)
+            throw Error(
+              "Hai raggiunto il limite di 200 regole. Rimuovi una regola prima di aggiungerne altre.",
+            );
+          const accountId = text(f, "account");
+          if (
+            rules.some(
+              (r) =>
+                r.id !== editing?.id &&
+                normalizeText(r.contains) === normalizeText(contains) &&
+                (r.accountId || "") === accountId,
+            )
+          )
+            throw Error(
+              "Esiste già una regola con questo testo e ambito. Modifica quella esistente per evitare duplicati o conflitti.",
+            );
+          const rule = {
+            id: editing?.id || uid(),
+            contains,
+            category: text(f, "category"),
+            kind: text(f, "kind") as "income" | "expense" | "transfer",
+            ...(accountId ? { accountId } : {}),
+          };
+          setBusy(true);
+          setError("");
+          try {
+            await onSave({
+              ...store,
+              rules: editing
+                ? rules.map((r) => (r.id === editing.id ? rule : r))
+                : [...rules, rule],
+            });
+            setEditing(undefined);
+            setPreview(undefined);
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         <div className="bb-form-grid">
           <label>
             Descrizione contiene
-            <input name="contains" maxLength={200} required />
+            <input
+              name="contains"
+              defaultValue={editing?.contains || ""}
+              maxLength={200}
+              required
+            />
           </label>
           <label>
             Categoria della regola
-            <select name="category">
+            <select
+              name="category"
+              required
+              defaultValue={editing?.category || ""}
+            >
+              <option value="">Scegli categoria</option>
               {catalog.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -1494,7 +1625,7 @@ function RuleManager({
           </label>
           <label>
             Tipo della regola
-            <select name="kind">
+            <select name="kind" required defaultValue={editing?.kind || ""}>
               {Object.entries(selectableMovementKinds).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -1504,7 +1635,7 @@ function RuleManager({
           </label>
           <label>
             Ambito conto
-            <select name="account">
+            <select name="account" defaultValue={editing?.accountId || ""}>
               <option value="">Tutti i conti</option>
               {store.assets.map((a) => (
                 <option key={a.id} value={a.id}>

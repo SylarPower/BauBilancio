@@ -54,6 +54,30 @@ export function accountBalance(s: Store, a: Asset, at = today()) {
     )
     .reduce((n, m) => n.add(m.amount), new Decimal(a.details.openingAmount));
 }
+/** End-of-day account balance, never narrowed by category, flow type or search. */
+export function periodAccountBalance(
+  s: Store,
+  at: string,
+  currency: string,
+  accountId = "",
+) {
+  const accounts = s.assets.filter(
+    (a) =>
+      a.category === "cash" &&
+      a.details.currency === currency &&
+      (!accountId || a.id === accountId),
+  );
+  const values = accounts.map((a) => accountBalance(s, a, at));
+  const missing = values.filter((v) => v === null).length;
+  return {
+    accounts: accounts.length,
+    missing,
+    value:
+      !accounts.length || missing
+        ? null
+        : values.reduce<Decimal>((sum, v) => sum.add(v!), new Decimal(0)),
+  };
+}
 export function newAccount(
   name: string,
   institution: string,

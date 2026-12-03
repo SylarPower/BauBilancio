@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
 import { kindOf } from "./movement-categories";
@@ -12,6 +12,8 @@ export default function OverviewChart({
   currency: string;
 }) {
   const [period, setPeriod] = useState("day");
+  const plotRef = useRef<HTMLDivElement>(null);
+  const [plotWidth, setPlotWidth] = useState(640);
   const totals = new Map<string, { income: Decimal; expense: Decimal }>();
   for (const m of movements) {
     const k = kindOf(m);
@@ -61,9 +63,9 @@ export default function OverviewChart({
     { length: Math.round((hi - lo) / step) + 1 },
     (_, i) => lo + i * step,
   );
-  const width = shown.length <= 7 ? 360 : Math.max(640, shown.length * 48);
-  const left = shown.length <= 7 ? 58 : 76,
-    right = width - 28,
+  const width = Math.max(180, plotWidth);
+  const left = width < 400 ? 46 : 68,
+    right = width - 18,
     top = 32,
     bottom = 244;
   const y = (v: number) => top + ((hi - v) / (hi - lo)) * (bottom - top);
@@ -95,6 +97,25 @@ export default function OverviewChart({
           currency,
           signDisplay: "exceptZero",
         }).format(v.toNumber());
+  useEffect(() => {
+    const element = plotRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setPlotWidth(Math.round(w));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hidden, shown.length]);
+  const labelCount = width < 400 ? 3 : width < 650 ? 5 : 7;
+  const labelIndices = new Set(
+    Array.from({ length: Math.min(labelCount, shown.length) }, (_, i) =>
+      Math.round(
+        (i * (shown.length - 1)) /
+          Math.max(1, Math.min(labelCount, shown.length) - 1),
+      ),
+    ),
+  );
   return (
     <section className="card content-card overview-chart">
       <div className="section-heading">
@@ -129,14 +150,8 @@ export default function OverviewChart({
             <span>+ Entrate</span>
             <span>− Uscite</span>
           </div>
-          <div
-            className="overview-plot-scroll"
-            role="region"
-            aria-label="Grafico dei flussi, scorribile orizzontalmente"
-            tabIndex={0}
-          >
+          <div className="overview-plot-scroll" ref={plotRef}>
             <svg
-              style={{ minWidth: shown.length <= 7 ? undefined : width }}
               className={`monthly-chart overview-svg ${shown.length === 1 ? "single-period" : ""}`}
               viewBox={`0 0 ${width} 290`}
               role="img"
@@ -244,12 +259,20 @@ export default function OverviewChart({
                       const value = (
                         key === "expense" ? v[key].neg() : v[key]
                       ).toNumber();
-                      const barWidth = 14;
+                      const barWidth = Math.max(
+                        1,
+                        Math.min(
+                          14,
+                          ((right - left - 36) / Math.max(1, shown.length)) *
+                            0.34,
+                        ),
+                      );
+                      const gap = Math.min(2, barWidth * 0.2);
                       return (
                         <rect
                           className="daily-flow-bar"
                           key={date}
-                          x={x(i) + (j ? 2 : -barWidth - 2)}
+                          x={x(i) + (j ? gap : -barWidth - gap)}
                           y={Math.min(y(0), y(value))}
                           width={barWidth}
                           height={Math.abs(y(value) - y(0))}
@@ -287,14 +310,7 @@ export default function OverviewChart({
                 </g>
               ))}
               {shown.map(([date], i) =>
-                i === 0 ||
-                i === shown.length - 1 ||
-                i %
-                  Math.max(
-                    1,
-                    Math.ceil(shown.length / (shown.length <= 7 ? 3 : 5)),
-                  ) ===
-                  0 ? (
+                labelIndices.has(i) ? (
                   <text
                     key={date}
                     x={x(i)}
@@ -342,7 +358,7 @@ export default function OverviewChart({
                 <th>Periodo</th>
                 <th>Entrate</th>
                 <th>Uscite nette</th>
-                <th>Saldo</th>
+                <th>Flusso di cassa</th>
               </tr>
             </thead>
             <tbody>

@@ -183,3 +183,64 @@ it("rules also classify new imported rows without changing amount or balance bas
   expect(next.movements[0].category).toBe("Casa");
   expect(next.assets).toEqual(s.assets);
 });
+
+import { periodAccountBalance } from "./bilancio";
+it("period balance includes opening and all signed movements through end date independent of categories and period start", () => {
+  const s = fixture();
+  s.movements = [
+    m(s.assets[0].id, "2025-01-11", "-10.10"),
+    m(s.assets[0].id, "2025-01-12", "0.20"),
+    m(s.assets[0].id, "2025-02-01", "999"),
+  ];
+  expect(
+    periodAccountBalance(
+      s,
+      "2025-01-12",
+      "EUR",
+      s.assets[0].id,
+    ).value?.toString(),
+  ).toBe("990.1");
+  expect(periodAccountBalance(s, "2025-01-12", "EUR").value?.toString()).toBe(
+    "1190.1",
+  );
+  expect(periodAccountBalance(s, "2025-01-09", "EUR").value).toBeNull();
+  expect(periodAccountBalance(s, "2025-01-12", "USD").value).toBeNull();
+});
+it("period balance never reports a misleading partial total when any selected account has no opening balance", () => {
+  const s = fixture();
+  delete s.assets[1].details.openingAmount;
+  expect(periodAccountBalance(s, "2025-01-12", "EUR")).toMatchObject({
+    accounts: 2,
+    missing: 1,
+    value: null,
+  });
+  expect(
+    periodAccountBalance(
+      s,
+      "2025-01-12",
+      "EUR",
+      s.assets[0].id,
+    ).value?.toString(),
+  ).toBe("1000");
+});
+it("period balance includes transfers for each account and cancels internal transfer in all-account total", () => {
+  const s = fixture(),
+    next = internalTransfer(
+      s,
+      s.assets[0].id,
+      s.assets[1].id,
+      "50",
+      "2025-01-11",
+    );
+  expect(
+    periodAccountBalance(
+      next,
+      "2025-01-12",
+      "EUR",
+      s.assets[0].id,
+    ).value?.toString(),
+  ).toBe("950");
+  expect(
+    periodAccountBalance(next, "2025-01-12", "EUR").value?.toString(),
+  ).toBe("1200");
+});
