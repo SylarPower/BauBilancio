@@ -46,3 +46,14 @@ export function previousRange(r: Range, calendar = true): Range {
     Math.round((Date.parse(r.to) - Date.parse(r.from)) / 86400000) + 1;
   return { from: shiftDate(r.from, -days), to: shiftDate(r.from, -1) };
 }
+
+/** Complete calendar month, UTC-based to avoid local daylight-saving shifts. */
+export function calendarMonthRange(month: string, offset = 0): Range {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw Error("Mese non valido");
+  const start = new Date(month + "-01T12:00:00Z");
+  start.setUTCMonth(start.getUTCMonth() + offset);
+  const end = new Date(start);
+  end.setUTCMonth(end.getUTCMonth() + 1);
+  end.setUTCDate(0);
+  return { from: iso(start), to: iso(end) };
+}

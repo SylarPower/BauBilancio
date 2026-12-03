@@ -205,9 +205,6 @@ export default function App({
   function update(next: Store) {
     if (locked || busy.current)
       throw Error("Attendi o rileggi i dati online prima di modificare.");
-    setNotice(
-      "Classificazioni in bozza: usa Salva modifiche per inviarle online.",
-    );
     setDraft(
       JSON.stringify(next) === JSON.stringify(savedStore) ? undefined : next,
     );
@@ -1192,7 +1189,7 @@ function MovementForm({
           amount: value,
           currency: a.details.currency || "EUR",
           description: text(f, "description"),
-          category: text(f, "category"),
+          category: text(f, "category") || "Da categorizzare",
           movementKind: text(f, "kind") as Movement["movementKind"],
           categoryOrigin: "manual",
           classificationUpdatedAt: new Date().toISOString(),
@@ -1308,7 +1305,7 @@ function MovementForm({
           {catalog
             .filter((c) => categoryAllowed(c, draftKind))
             .map((c) => (
-              <option key={c} value={c}>
+              <option key={c} value={c} disabled={c === "Da categorizzare"}>
                 {categoryTitle(categorySettings(store), c)}
               </option>
             ))}
@@ -1684,7 +1681,7 @@ function RuleManager({
               {catalog
                 .filter((c) => categoryAllowed(c, ruleKind))
                 .map((c) => (
-                  <option key={c} value={c}>
+                  <option key={c} value={c} disabled={c === "Da categorizzare"}>
                     {categoryTitle(categorySettings(store), c)}
                   </option>
                 ))}

@@ -91,3 +91,18 @@ it("cloud v2 round-trips category presentation and only patches the manifest", a
   expect(patch.paths).toEqual(["payload"]);
   expect(patch.fields.records).toBeUndefined();
 });
+
+it("new category names keep stable identities and custom names", async () => {
+  const { categoryNames, canonicalCategory } =
+    await import("./category-labels");
+  for (const [key, label] of Object.entries(categoryNames)) {
+    expect(categoryTitle({}, key)).toBe(label);
+    expect(canonicalCategory(label)).toBe(key);
+  }
+  expect(
+    categoryTitle(
+      { Alimentari: { name: "La mia spesa", description: "" } },
+      "Alimentari",
+    ),
+  ).toBe("La mia spesa");
+});

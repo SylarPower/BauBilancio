@@ -176,3 +176,13 @@ Verifica rifiniture: 175 test unitari, 91 test browser produzione / 1 skip Pages
 
 ### Riconoscimenti aggiuntivi PR20
 Trade Republic → Trasferimenti (sia accrediti sia addebiti); TooGoodToGo / Too Good To Go → Alimentari. Confronto senza distinzione maiuscole/minuscole, a parole intere. Restano le priorità di correzioni manuali e regole personali; nessuna riclassificazione forzata dello storico.
+
+### Dashboard categorie e navigazione mensile (novembre 2026)
+- Barre predefinite in “Dove vanno i tuoi soldi”, selettore Uscite/Entrate. Una categoria si espande in-place con tutti i movimenti pertinenti del periodo, ordinati per data; rimborsi e storni conservano il segno, giroconti esclusi. La distribuzione resta completa mentre riepilogo/andamento sono filtrati. Privacy nasconde importi e descrizioni del dettaglio.
+- Calendario mese con frecce precedente/successivo, intervallo completo e confronto con mese completo precedente. Test febbraio bisestile e cambio anno.
+- Selezione registro con sola checkbox accessibile, allineata a data/descrizione senza una riga aggiuntiva. Rimossa notifica ridondante “Classificazioni in bozza”; resta il dock Salva modifiche/Annulla bozza.
+- Da categorizzare non assegnabile manualmente nei menu di modifica singola/massiva, regole e destinazione di accorpamento; resta stato automatico e filtro.
+- Nuovi nomi predefiniti: Spesa, Stipendi, Sport e tempo libero, Giroconti, Auto e trasporti, Salute e cura personale, Abbonamenti, Affitti e mutui. Le chiavi canoniche dei dati restano stabili per riferimenti, import, regole ed export; i nomi personalizzati dall’utente restano rispettati. Alias per i nuovi nomi prevengono doppioni.
+- Bollette/utenze riconoscibili → Casa. Abbonamenti ricorrenti separati. Nessuna spartizione arbitraria dello storico misto “Bollette e abbonamenti”; correzioni/manualità mantengono priorità. Cura della persona bancaria resta da classificare caso per caso, non viene automaticamente unita a Salute solo per la rinomina.
+- `bb-form-grid`: gap verticale 20 px, orizzontale 16 px, etichette a margine zero e spaziatura interna 8 px; griglia a colonna singola su mobile.
+Verifica: build TypeScript/Vite; 179 test unitari; suite browser produzione 94 pass / 1 skip Pages; smoke Pages separato 1 pass; ultime rifiniture rieseguite su 16 test categorie/dashboard. Screenshot dettaglio espanso controllati a 320 e 1440 px. Servizio cloud simulato, nessuna modifica ai dati reali.

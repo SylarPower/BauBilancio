@@ -73,11 +73,11 @@ export const categoryHelp = [
   ["Animali", "Veterinario, alimentazione e accessori."],
   [
     "Bollette e abbonamenti",
-    "Utenze e tutti gli abbonamenti ricorrenti, anche intrattenimento e palestra.",
+    "Abbonamenti ricorrenti, anche intrattenimento e palestra.",
   ],
   [
     "Casa",
-    "Condominio, manutenzione e arredi, esclusi affitto/mutuo e bollette.",
+    "Bollette, utenze, condominio, manutenzione e arredi, esclusi affitti e mutui.",
   ],
   ["Da categorizzare", "Categoria da assegnare, già inclusa nei totali."],
   [
@@ -87,11 +87,11 @@ export const categoryHelp = [
   ["Ristoranti e bar", "Pasti fuori, bar e consegne a domicilio."],
   ["Salute", "Visite, farmaci, dentista e cura personale."],
   ["Shopping", "Abbigliamento, accessori e acquisti personali."],
-  ["Stipendi e pensioni", "Retribuzioni e pensioni."],
+  ["Stipendi e pensioni", "Retribuzioni da lavoro."],
   ["Tasse e commissioni", "Imposte e costi bancari."],
   [
     "Tempo libero",
-    "Sport, eventi e hobby; gli abbonamenti vanno in Bollette e abbonamenti.",
+    "Sport, eventi e hobby; gli abbonamenti vanno in Abbonamenti.",
   ],
   ["Trasferimenti", "Passaggi tra propri conti, esclusi da entrate e uscite."],
   ["Trasporti", "Auto, carburante, mezzi, taxi, noleggi e parcheggi."],

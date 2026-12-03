@@ -107,7 +107,7 @@ it("approved compact catalogue maps all retired labels and keeps investment/rent
     Mutuo: "Affitto o mutuo",
     Abbigliamento: "Shopping",
     "Altri acquisti e servizi": "Altre uscite",
-    "Bollette e connessioni": "Bollette e abbonamenti",
+    "Bollette e connessioni": "Casa",
     Mobilità: "Trasporti",
     "Casa e manutenzione": "Casa",
     "Salute e cura personale": "Salute",

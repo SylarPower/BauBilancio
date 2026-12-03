@@ -8,7 +8,12 @@ import { periodAccountBalance } from "./bilancio";
 import { createPortal } from "react-dom";
 import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
-import { presetRange, previousRange, validRange } from "./periods";
+import {
+  calendarMonthRange,
+  presetRange,
+  previousRange,
+  validRange,
+} from "./periods";
 import OverviewChart from "./OverviewChart";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
@@ -91,6 +96,13 @@ export default function Movements({
     maxAmount,
     store.movements,
   ]);
+  function chooseMonth(month: string, offset = 0) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return;
+    const range = calendarMonthRange(month, offset);
+    setFrom(range.from);
+    setTo(range.to);
+    setPeriodPreset("calendar-month");
+  }
   function bound(value: string) {
     try {
       return value.trim() ? new Decimal(parseNumber(value)) : null;
@@ -198,7 +210,9 @@ export default function Movements({
       ? { from: compareFrom, to: compareTo }
       : previousRange(
           { from, to },
-          periodPreset === "month" || periodPreset === "previous-month",
+          periodPreset === "month" ||
+            periodPreset === "previous-month" ||
+            periodPreset === "calendar-month",
         );
   const comparisonValid =
     validRange({ from, to }) && validRange(comparisonRange);
@@ -273,7 +287,9 @@ export default function Movements({
                 onChange={(e) => {
                   const v = e.target.value;
                   setPeriodPreset(v);
-                  if (v !== "custom") {
+                  if (v === "calendar-month") {
+                    chooseMonth(from.slice(0, 7));
+                  } else if (v !== "custom") {
                     const range = presetRange(v);
                     setFrom(range.from);
                     setTo(range.to);
@@ -283,6 +299,7 @@ export default function Movements({
                 <option value="month">Mese corrente</option>
                 <option value="previous-month">Mese precedente</option>
                 <option value="last30">Ultimi 30 giorni</option>
+                <option value="calendar-month">Mese specifico</option>
                 <option value="custom">Scegli le date</option>
               </select>
             </label>
@@ -304,6 +321,30 @@ export default function Movements({
               ? ` · Confronto: ${displayDate(comparisonRange.from)} — ${displayDate(comparisonRange.to)}`
               : ""}
           </p>
+          <div className="month-navigation">
+            <button
+              className="secondary"
+              aria-label="Mese precedente nel calendario"
+              onClick={() => chooseMonth(from.slice(0, 7), -1)}
+            >
+              ‹
+            </button>
+            <label>
+              Mese
+              <input
+                type="month"
+                value={from.slice(0, 7)}
+                onChange={(e) => chooseMonth(e.target.value)}
+              />
+            </label>
+            <button
+              className="secondary"
+              aria-label="Mese successivo nel calendario"
+              onClick={() => chooseMonth(from.slice(0, 7), 1)}
+            >
+              ›
+            </button>
+          </div>
           {periodPreset === "custom" && (
             <div className="period-grid">
               <label>
@@ -842,7 +883,11 @@ export default function Movements({
                             }),
                         )
                         .map((c) => (
-                          <option key={c} value={c}>
+                          <option
+                            key={c}
+                            value={c}
+                            disabled={c === "Da categorizzare"}
+                          >
                             {categoryTitle(c)}
                           </option>
                         ))}
@@ -994,12 +1039,11 @@ export default function Movements({
                       setPreviewBulk(false);
                     }}
                   />
-                  Seleziona
-                  {categoryOf(m) === "Da categorizzare" && (
-                    <span className="review-badge">Da categorizzare</span>
-                  )}
                 </label>
                 <small>
+                  {categoryOf(m) === "Da categorizzare" && (
+                    <span className="review-badge">Da categorizzare</span>
+                  )}{" "}
                   {displayDate(m.date)} ·{" "}
                   {store.assets.find((a) => a.id === m.assetId)?.name}
                 </small>
@@ -1073,7 +1117,11 @@ export default function Movements({
                   {catalog
                     .filter((c) => categoryAllowed(c, directionOf(m)))
                     .map((c) => (
-                      <option key={c} value={c}>
+                      <option
+                        key={c}
+                        value={c}
+                        disabled={c === "Da categorizzare"}
+                      >
                         {categoryTitle(c)}
                       </option>
                     ))}

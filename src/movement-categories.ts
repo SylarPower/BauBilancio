@@ -307,6 +307,8 @@ export function standardClassification(
     has(/\b(abbonamento|abbonamenti|subscription|rinnovo abbonamento)\b/)
   )
     category = "Bollette e abbonamenti";
+  if (has(/\b(bolletta|bollette|utenze|energia elettrica|fornitura gas)\b/))
+    category = "Casa";
   // Disinvestment proceeds are not automatically rental/investment income.
   if (bank === "disinvestimenti bdr e salvadanaio")
     category = "Da categorizzare";
