@@ -1697,3 +1697,75 @@ textarea {
   flex-wrap: wrap;
   gap: 12px;
 }
+/* Consistent label rhythm inside the inline rule grid, without doubled margins. */
+.bb-form-grid {
+  gap: 20px 16px;
+  align-items: start;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.bb-form-grid > label {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+}
+.month-navigation {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  margin: 16px 0;
+}
+.month-navigation label {
+  flex: 1;
+  min-width: 0;
+}
+.month-navigation button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.category-movement-details {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 8px;
+  border-left: 2px solid var(--accent);
+}
+.category-chart-list .category-movement-details li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.category-movement-details li > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.category-movement-details time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.category-movement-details strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.movement-register .movement-row > div:first-child {
+  position: relative;
+  padding-left: 34px;
+}
+.movement-register .movement-row .movement-select {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

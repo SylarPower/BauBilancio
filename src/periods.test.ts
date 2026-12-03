@@ -34,3 +34,20 @@ it("custom equal-duration comparison and invalid ranges", () => {
   expect(validRange({ from: "2025-02-30", to: "2025-03-01" })).toBe(false);
   expect(validRange({ from: "2025-03-10", to: "2025-03-01" })).toBe(false);
 });
+
+it("selects complete months and crosses year boundaries safely", async () => {
+  const { calendarMonthRange } = await import("./periods");
+  expect(calendarMonthRange("2024-02")).toEqual({
+    from: "2024-02-01",
+    to: "2024-02-29",
+  });
+  expect(calendarMonthRange("2025-01", -1)).toEqual({
+    from: "2024-12-01",
+    to: "2024-12-31",
+  });
+  expect(calendarMonthRange("2025-12", 1)).toEqual({
+    from: "2026-01-01",
+    to: "2026-01-31",
+  });
+  expect(() => calendarMonthRange("2025-13")).toThrow();
+});

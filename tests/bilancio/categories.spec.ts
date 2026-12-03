@@ -245,7 +245,7 @@ test("rules can be searched edited without duplicates and removed only after con
     .locator("xpath=ancestor::form")
     .getByRole("button", { name: "Salva", exact: true })
     .click();
-  await expect(row).toContainText("Tempo libero");
+  await expect(row).toContainText("Sport e tempo libero");
   await row.screenshot({ path: "test-results/rule-manager.png" });
   expect(cloud.document!.rules).toHaveLength(1);
   expect(cloud.document!.rules![0].id).toBe("r");
@@ -288,7 +288,7 @@ for (const width of [320, 1440])
     await page.getByLabel("Cerca categoria").fill("prodotti quotidiani");
     let item = page.locator(".category-manager-list li");
     await expect(item).toHaveCount(1);
-    await expect(item).toContainText("Alimentari");
+    await expect(item).toContainText("Spesa");
     await item
       .getByRole("button", { name: "Modifica categoria", exact: true })
       .click();

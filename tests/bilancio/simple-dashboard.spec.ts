@@ -188,6 +188,7 @@ for (const width of [320, 1440])
       });
       cloud.remote = s;
       await page.reload();
+      await page.getByRole("button", { name: "Anello", exact: true }).click();
       const categories = page.locator(".category-chart-list");
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(page.locator(".movement-summary")).toContainText("-40,00");
@@ -196,10 +197,10 @@ for (const width of [320, 1440])
       await page.getByLabel("Raggruppa per").selectOption("month");
       await chart.locator("details > summary").click();
       await expect(chart.locator("tbody")).toContainText("-40,00");
-      await categories.getByRole("button", { name: /Alimentari/ }).click();
+      await categories.getByRole("button", { name: /Spesa/ }).click();
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(
-        categories.getByRole("button", { name: /Alimentari/ }),
+        categories.getByRole("button", { name: /Spesa/ }),
       ).toHaveAttribute("aria-pressed", "true");
       await expect(chart.locator("tbody")).toContainText("-10,00");
       await expect(
@@ -251,12 +252,16 @@ for (const width of [320, 1440])
         .click();
       await expect(chart.locator("tbody")).toContainText("-40,00");
       await expect(page.locator(".active-category")).toHaveCount(0);
-      await categories.getByRole("button", { name: /Tempo libero/ }).click();
+      await categories
+        .getByRole("button", { name: /Sport e tempo libero/ })
+        .click();
       await expect(chart.locator("tbody")).toContainText("-30,00");
       await expect(
         page.locator(".movement-summary").getByLabel("Variazione uscite"),
       ).toHaveText("+50%");
-      await categories.getByRole("button", { name: /Tempo libero/ }).click();
+      await categories
+        .getByRole("button", { name: /Sport e tempo libero/ })
+        .click();
       await expect(chart.locator("tbody")).toContainText("-40,00");
       expect(cloud.writes).toBe(0);
     });
@@ -296,7 +301,7 @@ for (const width of [320, 1440])
       .click();
     await page
       .locator(".category-chart-list")
-      .getByRole("button", { name: /Alimentari/ })
+      .getByRole("button", { name: /Spesa/ })
       .click();
     const dock = page.locator(".workspace-floating-actions");
     await expect(dock.locator(".category-reset-bar")).toBeVisible();
@@ -353,7 +358,7 @@ for (const width of [320, 1440])
   });
 
 for (const width of [320, 1440])
-  test(`daily flows keep calendar gaps and toast expires without losing draft ${width}`, async ({
+  test(`daily flows keep calendar gaps and drafting needs no redundant toast ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 950 });
@@ -396,23 +401,8 @@ for (const width of [320, 1440])
       .first()
       .getByLabel("Categoria del movimento")
       .selectOption("Shopping");
-    const toast = page.locator(".feedback-toast");
-    await expect(toast).toContainText("bozza");
-    expect(
-      await toast.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return (
-          r.top >= 0 &&
-          r.bottom <= innerHeight &&
-          r.left >= 0 &&
-          r.right <= innerWidth
-        );
-      }),
-    ).toBe(true);
-    await page.mouse.move(0, 0);
-    await page.locator("h1").click();
+    await expect(page.locator(".feedback-toast")).toHaveCount(0);
     await page.clock.runFor(6000);
-    await expect(toast).toHaveCount(0);
     await expect(page.locator(".draft-save-bar")).toBeVisible();
     expect(cloud.writes).toBe(0);
   });
@@ -506,7 +496,7 @@ for (const width of [320, 1440])
     await expect(closing).toContainText("28/02/26");
     await page
       .locator(".category-chart-list")
-      .getByRole("button", { name: /Alimentari/ })
+      .getByRole("button", { name: /Spesa/ })
       .click();
     await expect(closing).toContainText("+1070,00");
     expect(

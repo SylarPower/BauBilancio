@@ -1,3 +1,4 @@
+import { categoryNames } from "./category-labels";
 import { createContext, useContext } from "react";
 import type { Store } from "./model";
 import { categoryHelp } from "./movement-catalog";
@@ -9,7 +10,10 @@ export const CategoryPresentationContext = createContext<CategoryPresentation>(
   {},
 );
 export const categoryTitle = (data: CategoryPresentation, key: string) =>
-  (Object.hasOwn(data, key) ? data[key]?.name : undefined) || key;
+  (Object.hasOwn(data, key) && data[key]?.name !== key
+    ? data[key]?.name
+    : undefined) ||
+  (Object.hasOwn(categoryNames, key) ? categoryNames[key] : key);
 export const categoryDescription = (data: CategoryPresentation, key: string) =>
   (Object.hasOwn(data, key) ? data[key]?.description : undefined) ??
   categoryHelp.find(([name]) => name === key)?.[1] ??

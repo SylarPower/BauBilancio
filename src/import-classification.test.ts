@@ -234,3 +234,21 @@ it("recognizes Trade Republic transfers and TooGoodToGo groceries with whole-wor
       .category,
   ).toBe("Da categorizzare");
 });
+
+it("classifies bills as home while keeping subscriptions separate", () => {
+  expect(
+    standardClassification("Bolletta energia elettrica", "Addebiti vari", "-60")
+      .category,
+  ).toBe("Casa");
+  expect(
+    standardClassification("Pagamento sintetico", "Utenze", "-60").category,
+  ).toBe("Casa");
+  expect(
+    standardClassification("Abbonamento palestra", "Corsi e sport", "-20")
+      .category,
+  ).toBe("Bollette e abbonamenti");
+  expect(
+    standardClassification("Studio sintetico", "Cura della persona", "-20")
+      .category,
+  ).toBe("Da categorizzare");
+});

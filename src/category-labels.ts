@@ -19,6 +19,17 @@ export const canonicalCategories = [
   "Trasporti",
   "Viaggi",
 ];
+/** Display names evolve without changing stored accounting identities. */
+export const categoryNames: Record<string, string> = {
+  Alimentari: "Spesa",
+  "Stipendi e pensioni": "Stipendi",
+  "Tempo libero": "Sport e tempo libero",
+  Trasferimenti: "Giroconti",
+  Trasporti: "Auto e trasporti",
+  Salute: "Salute e cura personale",
+  "Bollette e abbonamenti": "Abbonamenti",
+  "Affitto o mutuo": "Affitti e mutui",
+};
 const key = (s: string) =>
   s
     .normalize("NFD")
@@ -27,6 +38,15 @@ const key = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 const aliases: Record<string, string> = {
+  spesa: "Alimentari",
+  stipendi: "Stipendi e pensioni",
+  "sport e tempo libero": "Tempo libero",
+  giroconti: "Trasferimenti",
+  "auto e trasporti": "Trasporti",
+  "affitti e mutui": "Affitto o mutuo",
+  bollette: "Casa",
+  "energia elettrica": "Casa",
+  "fornitura gas": "Casa",
   istruzione: "Da categorizzare",
   "generi alimentari e supermercato": "Alimentari",
   "abbigliamento e accessori": "Shopping",
@@ -60,8 +80,8 @@ const aliases: Record<string, string> = {
   "stipendio e pensioni": "Stipendi e pensioni",
   "stipendi pensioni": "Stipendi e pensioni",
   "casa e manutenzione": "Casa",
-  utenze: "Bollette e abbonamenti",
-  "bollette e connessioni": "Bollette e abbonamenti",
+  utenze: "Casa",
+  "bollette e connessioni": "Casa",
   abbonamenti: "Bollette e abbonamenti",
   mobilita: "Trasporti",
   "trasporti noleggi taxi e parcheggi": "Trasporti",

@@ -69,7 +69,7 @@ export default function CategoryConsolidation({
           >
             <option value="">Scegli categoria</option>
             {catalog
-              .filter((c) => c !== source)
+              .filter((c) => c !== source && c !== "Da categorizzare")
               .map((c) => (
                 <option key={c} value={c}>
                   {categoryTitle(c)}
