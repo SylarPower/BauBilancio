@@ -1,3 +1,4 @@
+import { periodAccountBalance } from "./bilancio";
 import { createPortal } from "react-dom";
 import { Pencil, SlidersHorizontal } from "lucide-react";
 import Decimal from "decimal.js";
@@ -515,6 +516,13 @@ export default function Movements({
       }).format(n.toNumber()) + "%"
     );
   }
+  const closing = periodAccountBalance(
+    store,
+    to || new Date().toISOString().slice(0, 10),
+    currency,
+    account,
+  );
+  const closingValid = !from || !to || from <= to;
   const comparisonLabel =
     compareMode === "custom" ? "al periodo scelto" : "al periodo precedente";
   return (
@@ -565,7 +573,7 @@ export default function Movements({
               </span>
             </div>
             <div className="movement-metrics">
-              <p>
+              <p className="flow-secondary">
                 <span className="metric-label">Entrate</span>
                 <strong className="movement-total">
                   {signed(summary.income)}
@@ -579,7 +587,7 @@ export default function Movements({
                   </span>
                 )}
               </p>
-              <p>
+              <p className="flow-secondary">
                 <span className="metric-label">Uscite</span>
                 <strong className="movement-total">
                   {signed(summary.expense.neg())}
@@ -593,15 +601,42 @@ export default function Movements({
                   </span>
                 )}
               </p>
-              <p className="balance-metric">
-                Saldo
+              <p className="balance-metric cashflow-metric">
+                Flusso di cassa
                 <strong className="movement-total">
                   {signed(summary.balance)}
                 </strong>
                 {compareMode !== "none" && (
-                  <span className="metric-change" aria-label="Variazione saldo">
+                  <span
+                    className="metric-change"
+                    aria-label="Variazione flusso di cassa"
+                  >
                     {variation(nowSummary.balance, beforeSummary.balance)}
                   </span>
+                )}
+              </p>
+              <p className="closing-balance-metric">
+                <span className="metric-label">Saldo</span>
+                <strong className="movement-total">
+                  {hidden
+                    ? "••••••"
+                    : closingValid && closing.value !== null
+                      ? signed(closing.value)
+                      : "Non disponibile"}
+                </strong>
+                <small className="closing-balance-note">
+                  {closing.accounts === 1
+                    ? "Conto selezionato"
+                    : `${closing.accounts} conti in ${currency}`}{" "}
+                  · fine giornata {to || "odierna"}. Tutte le categorie e i tipi
+                  inclusi.
+                </small>
+                {closing.value === null && (
+                  <small className="closing-balance-note">
+                    {closing.accounts
+                      ? "Imposta saldo iniziale e data per tutti i conti selezionati, non successiva alla fine del periodo."
+                      : "Nessun conto disponibile per questa valuta."}
+                  </small>
                 )}
               </p>
             </div>

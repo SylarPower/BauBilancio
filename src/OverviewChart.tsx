@@ -358,7 +358,7 @@ export default function OverviewChart({
                 <th>Periodo</th>
                 <th>Entrate</th>
                 <th>Uscite nette</th>
-                <th>Saldo</th>
+                <th>Flusso di cassa</th>
               </tr>
             </thead>
             <tbody>

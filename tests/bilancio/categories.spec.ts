@@ -175,3 +175,106 @@ test("approved legacy catalogue upgrade keeps cash and raw labels, no write on l
   });
   expect(cloud.document?.assets).toEqual(s.assets);
 });
+
+for (const width of [320, 1440])
+  test(`category search, usage counts and safe removal ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    const cloud = await start(page);
+    await page.getByLabel("Cerca categoria").fill("Svago storico");
+    const item = page.locator(".category-manager-list li");
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("1 movimenti");
+    await expect(item).toContainText("1 regole");
+    await page.screenshot({
+      path: `test-results/category-manager-${width}.png`,
+      fullPage: true,
+    });
+    await expect(
+      item.getByRole("button", { name: "Rimuovi categoria", exact: true }),
+    ).toBeDisabled();
+    await page.getByLabel("Cerca categoria").fill("Nessun risultato sintetico");
+    await expect(item).toHaveCount(0);
+    await page.getByLabel("Cerca categoria").fill("");
+    await page
+      .getByRole("textbox", { name: "Nuova categoria", exact: true })
+      .fill("Categoria temporanea");
+    const form = page
+      .getByRole("textbox", { name: "Nuova categoria", exact: true })
+      .locator("xpath=ancestor::form");
+    await form.getByRole("button", { name: "Salva", exact: true }).click();
+    await page.getByLabel("Cerca categoria").fill("Categoria temporanea");
+    await expect(item).toHaveCount(1);
+    await item
+      .getByRole("button", { name: "Rimuovi categoria", exact: true })
+      .click();
+    const writes = cloud.writes;
+    await page
+      .getByRole("button", {
+        name: "Conferma rimozione categoria",
+        exact: true,
+      })
+      .click();
+    await expect(item).toHaveCount(0);
+    expect(cloud.writes).toBe(writes + 1);
+    expect(cloud.document!.movements[0].amount).toBe("-10");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  });
+
+test("rules can be searched edited without duplicates and removed only after confirmation", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  await page.getByLabel("Cerca regola").fill("cinema");
+  const row = page.locator(".bb-rule");
+  await expect(row).toHaveCount(1);
+  await row
+    .getByRole("button", { name: "Modifica regola", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Descrizione contiene", { exact: true }),
+  ).toHaveValue("cinema");
+  await page.getByLabel("Categoria della regola").selectOption("Tempo libero");
+  await page
+    .getByLabel("Descrizione contiene")
+    .locator("xpath=ancestor::form")
+    .getByRole("button", { name: "Salva", exact: true })
+    .click();
+  await expect(row).toContainText("Tempo libero");
+  await row.screenshot({ path: "test-results/rule-manager.png" });
+  expect(cloud.document!.rules).toHaveLength(1);
+  expect(cloud.document!.rules![0].id).toBe("r");
+  expect(cloud.document!.movements[0].category).toBe("Svago storico");
+  await page.getByLabel("Descrizione contiene").fill("CINEMA");
+  await page.getByLabel("Categoria della regola").selectOption("Tempo libero");
+  await page.getByLabel("Tipo della regola").selectOption("expense");
+  await page
+    .getByLabel("Descrizione contiene")
+    .locator("xpath=ancestor::form")
+    .getByRole("button", { name: "Salva", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("Esiste già una regola");
+  const writes = cloud.writes;
+  await row
+    .getByRole("button", { name: "Rimuovi regola", exact: true })
+    .click();
+  expect(cloud.writes).toBe(writes);
+  await row
+    .getByRole("button", { name: "Annulla rimozione", exact: true })
+    .click();
+  expect(cloud.document!.rules).toHaveLength(1);
+  await row
+    .getByRole("button", { name: "Rimuovi regola", exact: true })
+    .click();
+  await row
+    .getByRole("button", { name: "Conferma rimozione regola", exact: true })
+    .click();
+  await expect(row).toHaveCount(0);
+  expect(cloud.document!.rules).toHaveLength(0);
+  expect(cloud.document!.movements).toHaveLength(1);
+});
