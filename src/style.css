@@ -1667,3 +1667,33 @@ textarea {
     font-size: clamp(16px, 5.2vw, 20px);
   }
 }
+/* One spacing rhythm in inline account/category editors and modal editors. */
+.online-workspace.editor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.online-workspace.editor-fields > label {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  line-height: 1.5;
+}
+.online-workspace.editor-fields > label.check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.online-workspace.editor-fields > label.check-label input {
+  margin-top: 2px;
+}
+.online-workspace.editor-fields > p,
+.online-workspace.editor-fields > .form-actions,
+.online-workspace.editor-fields > button[type="submit"],
+.online-workspace.editor-fields > .form-actions + button[type="submit"] {
+  margin: 0;
+}
+.online-workspace.editor-fields > .form-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}

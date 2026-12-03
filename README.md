@@ -167,3 +167,9 @@ Categorie: catalogo compatto con ricerca, Solo in uso, contatori movimenti/regol
 - Riepilogo: Saldo su superficie inversa, Flusso di cassa delineato, Entrate/Uscite secondarie; decimali e valuta alla stessa dimensione secondaria, sulla stessa baseline. Formattazione locale it-IT conservata, senza copiare la posizione di £/$ dagli esempi inglesi. Riferimenti pubblici consultati: [Monzo, gerarchia e tipografia funzionale](https://monzo.com/blog/weve-had-a-little-makeover), [Wise Design](https://wise.design/). Non è una replica pixel-perfect né un controllo autenticato delle app commerciali.
 
 Verifica di questa revisione: build TypeScript/Vite riuscita; 174 test unitari, suite browser di produzione 88 pass / 1 skip Pages; smoke Pages separato 1 pass sul prefisso `/BauBilancio/`; dopo l’ultima rifinitura di menu/anteprima, 29 test browser categorie/dashboard rieseguiti con successo. Verifica cloud con servizio simulato e round-trip del codec v2, non backend reale. Controllo visuale screenshot 320 e 1440 px.
+
+### Rifiniture PR20
+- Suggerimenti da regole/correzioni attivi di default per i nuovi movimenti, disattivabili. Il salvataggio conserva tipo/categoria scelti esplicitamente, anche con suggerimenti attivi (rimborsi e storni protetti).
+- `online-workspace.editor-fields`: griglia a colonna singola con distanza 20 px tra gruppi, 8 px tra etichetta e campo; checkbox allineate e pulsanti separati senza margini duplicati. Verifica browser a 320/1440 px.
+- Rimosso il fondino del master BauSalvadanaio, geometria invariata. SVG, favicon, PNG installabili ed export 2048 rigenerati trasparenti. Test del canale alpha sul master renderizzato.
+Verifica rifiniture: 175 test unitari, 91 test browser produzione / 1 skip Pages e smoke Pages separato superato. Salvataggi verificati con servizio simulato, nessun dato reale modificato.

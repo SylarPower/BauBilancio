@@ -1166,6 +1166,7 @@ function MovementForm({
       initial ? directionOf(initial) : "expense",
     );
   const [kindChosen, setKindChosen] = useState(!!initial);
+  const [categoryChosen, setCategoryChosen] = useState(!!initial);
   let signNote = "";
   try {
     signNote = signExplanation(draftKind, amount(draftAmount));
@@ -1201,8 +1202,18 @@ function MovementForm({
           m.category = "Da categorizzare";
         if (!m.description || m.description.length > 1500)
           throw Error("Descrizione obbligatoria, massimo 1500 caratteri.");
-        if (!initial && text(f, "automatic") === "on")
-          m = { ...m, ...classify(store, m) };
+        if (!initial && text(f, "automatic") === "on") {
+          const suggested = classify(store, m);
+          m = {
+            ...m,
+            ...suggested,
+            ...(kindChosen ? { movementKind: m.movementKind } : {}),
+            ...(categoryChosen ? { category: m.category } : {}),
+            ...(kindChosen || categoryChosen
+              ? { categoryOrigin: "manual" as const }
+              : {}),
+          };
+        }
         if (!categoryAllowed(m.category || "", directionOf(m)))
           m.category = "Da categorizzare";
         const next = structuredClone(store);
@@ -1266,6 +1277,7 @@ function MovementForm({
           value={draftKind}
           onChange={(e) => {
             setKindChosen(true);
+            setCategoryChosen(false);
             setDraftKind(e.target.value as typeof draftKind);
           }}
         >
@@ -1286,6 +1298,7 @@ function MovementForm({
         <select
           name="category"
           key={draftKind}
+          onChange={() => setCategoryChosen(true)}
           defaultValue={
             initial && categoryAllowed(categoryOf(initial), draftKind)
               ? categoryOf(initial)
@@ -1303,7 +1316,7 @@ function MovementForm({
       </label>
       {!initial && (
         <label className="check-label">
-          <input type="checkbox" name="automatic" />
+          <input type="checkbox" name="automatic" defaultChecked />
           <span>
             Suggerisci tipo e categoria dalle regole e dalle mie correzioni
           </span>

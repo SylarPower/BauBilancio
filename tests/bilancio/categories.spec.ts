@@ -414,3 +414,86 @@ test("short date fields display and save ISO dates, invalid dates cannot be subm
   expect(cloud.document!.movements[0].date).toBe("2025-02-28");
   await expect(page.locator(".movement-row").first()).toContainText("28/02/25");
 });
+
+for (const width of [320, 1440])
+  test(`category editor spacing and automatic suggestions default ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const cloud = await start(page);
+
+    const fields = page.locator(".editor-fields").filter({
+      has: page.getByRole("textbox", {
+        name: "Nuova categoria",
+        exact: true,
+      }),
+    });
+    const label = await fields.locator(":scope > label").boundingBox(),
+      button = await fields
+        .getByRole("button", { name: "Salva", exact: true })
+        .boundingBox();
+    expect(button!.y - (label!.y + label!.height)).toBeGreaterThanOrEqual(19);
+    expect(button!.x + button!.width).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `test-results/category-editor-spacing-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("navigation")
+      .getByRole("button", { name: "Movimenti", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Nuovo movimento", exact: true })
+      .click();
+    const automatic = page.getByRole("checkbox", {
+      name: "Suggerisci tipo e categoria dalle regole e dalle mie correzioni",
+      exact: true,
+    });
+    await expect(automatic).toBeChecked();
+    await automatic.uncheck();
+    await expect(automatic).not.toBeChecked();
+    await automatic.check();
+    await page
+      .getByLabel("Descrizione", { exact: true })
+      .fill("Cinema nuovo sintetico");
+    await page.getByLabel("Importo con segno", { exact: true }).fill("-15");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Salva", exact: true })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(
+      cloud.document!.movements.find(
+        (m) => m.description === "Cinema nuovo sintetico",
+      ),
+    ).toMatchObject({ category: "Svago storico", movementKind: "expense" });
+  });
+
+test("default automatic suggestions preserve explicitly chosen category", async ({
+  page,
+}) => {
+  const cloud = await start(page);
+  await page
+    .getByRole("button", { name: "Nuovo movimento", exact: true })
+    .click();
+  await page.getByLabel("Importo con segno").fill("-15");
+  await page
+    .getByLabel("Descrizione", { exact: true })
+    .fill("Cinema manuale sintetico");
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("combobox", { name: "Categoria", exact: true })
+    .selectOption("Shopping");
+  await expect(dialog.getByRole("checkbox")).toBeChecked();
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(
+    cloud.document!.movements.find(
+      (m) => m.description === "Cinema manuale sintetico",
+    ),
+  ).toMatchObject({
+    category: "Shopping",
+    movementKind: "expense",
+    categoryOrigin: "manual",
+  });
+});
