@@ -292,11 +292,12 @@ export function standardClassification(
   else if (has(/\b(agoda|booking|navan|klook)\b/)) category = "Viaggi";
   else if (
     has(
-      /\b(panificio|supermercato|supermercati|famila|cadoro|ipertosano|iper tosano|emisfero)\b/,
+      /\b(too\s*good\s*to\s*go|panificio|supermercato|supermercati|famila|cadoro|ipertosano|iper tosano|emisfero)\b/,
     )
   )
     category = "Alimentari";
-  else if (has(/\b(revolut|bbva)\b/)) category = "Trasferimenti";
+  else if (has(/\b(revolut|bbva|trade\s+republic)\b/))
+    category = "Trasferimenti";
   else if (has(/\b(unisalute)\b/) && new Decimal(amount).gt(0)) {
     category = "Salute";
   } else if (has(/\b(subito)\b/) && new Decimal(amount).gt(0))

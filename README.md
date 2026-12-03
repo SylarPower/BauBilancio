@@ -173,3 +173,6 @@ Verifica di questa revisione: build TypeScript/Vite riuscita; 174 test unitari, 
 - `online-workspace.editor-fields`: griglia a colonna singola con distanza 20 px tra gruppi, 8 px tra etichetta e campo; checkbox allineate e pulsanti separati senza margini duplicati. Verifica browser a 320/1440 px.
 - Rimosso il fondino del master BauSalvadanaio, geometria invariata. SVG, favicon, PNG installabili ed export 2048 rigenerati trasparenti. Test del canale alpha sul master renderizzato.
 Verifica rifiniture: 175 test unitari, 91 test browser produzione / 1 skip Pages e smoke Pages separato superato. Salvataggi verificati con servizio simulato, nessun dato reale modificato.
+
+### Riconoscimenti aggiuntivi PR20
+Trade Republic → Trasferimenti (sia accrediti sia addebiti); TooGoodToGo / Too Good To Go → Alimentari. Confronto senza distinzione maiuscole/minuscole, a parole intere. Restano le priorità di correzioni manuali e regole personali; nessuna riclassificazione forzata dello storico.
