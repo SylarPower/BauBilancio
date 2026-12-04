@@ -123,7 +123,7 @@ for (const width of [320, 390, 1440])
       .getByRole("navigation")
       .getByRole("button", { name: "Dashboard", exact: true })
       .click();
-    await expect(page.locator(".cash-insights")).toBeVisible();
+    await expect(page.locator(".movement-insights")).toBeVisible();
     await expect(page.locator(".overview-chart")).toHaveCount(0);
     expect(
       await page.evaluate(

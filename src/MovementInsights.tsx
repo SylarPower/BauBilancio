@@ -20,6 +20,8 @@ export default function MovementInsights({
   const { title: categoryTitle } = useCategoryPresentation();
   const [view, setView] = useState<"bars" | "ring">("bars");
   const [flow, setFlow] = useState<"expense" | "income">("expense");
+  const [grouping, setGrouping] = useState<"category" | "date">("category");
+  const [expandedDate, setExpandedDate] = useState("");
   const s = movementSummary(movements);
   const flowRows = movements.filter((m) => kindOf(m) === flow);
   const incomeCategories = new Map<string, Decimal>();
@@ -32,7 +34,23 @@ export default function MovementInsights({
     flow === "expense"
       ? s.categories
       : [...incomeCategories].sort((a, b) => b[1].cmp(a[1]));
-  const positive = categories.filter(([, n]) => n.gt(0)),
+  const days = new Map<string, Decimal>();
+  for (const m of flowRows)
+    days.set(
+      m.date,
+      (days.get(m.date) || new Decimal(0)).add(
+        new Decimal(m.amount).mul(flow === "expense" ? -1 : 1),
+      ),
+    );
+  const groups =
+    grouping === "category"
+      ? categories
+      : [...days].sort((a, b) => b[0].localeCompare(a[0]));
+  const label = (key: string) =>
+    grouping === "category" ? categoryTitle(key) : displayDate(key);
+  const selected = (key: string) =>
+    grouping === "category" ? selectedCategory === key : expandedDate === key;
+  const positive = groups.filter(([, n]) => n.gt(0)),
     total = positive.reduce((n, [, v]) => n.add(v), new Decimal(0));
   const fmt = (v: Decimal) =>
     hidden
@@ -64,6 +82,7 @@ export default function MovementInsights({
           aria-pressed={flow === "expense"}
           onClick={() => {
             setFlow("expense");
+            setExpandedDate("");
             if (selectedCategory) onCategory(selectedCategory);
           }}
         >
@@ -74,10 +93,38 @@ export default function MovementInsights({
           aria-pressed={flow === "income"}
           onClick={() => {
             setFlow("income");
+            setExpandedDate("");
             if (selectedCategory) onCategory(selectedCategory);
           }}
         >
           Entrate
+        </button>
+      </div>
+      <div
+        className="insight-switch distribution-grouping"
+        role="group"
+        aria-label="Raggruppamento movimenti"
+      >
+        <button
+          className="secondary"
+          aria-pressed={grouping === "category"}
+          onClick={() => {
+            setGrouping("category");
+            setExpandedDate("");
+          }}
+        >
+          Per categoria
+        </button>
+        <button
+          className="secondary"
+          aria-pressed={grouping === "date"}
+          onClick={() => {
+            setGrouping("date");
+            setExpandedDate("");
+            if (selectedCategory) onCategory(selectedCategory);
+          }}
+        >
+          Per data
         </button>
       </div>
       {!s.months.length ? (
@@ -89,11 +136,17 @@ export default function MovementInsights({
         <div className="category-insight-body">
           <section>
             <div className="insight-heading">
-              <h3>Tutte le categorie del periodo</h3>
+              <h3>
+                {grouping === "category"
+                  ? "Tutte le categorie del periodo"
+                  : "Tutti i giorni del periodo"}
+              </h3>
               <div
                 className="insight-switch"
                 role="group"
-                aria-label="Formato categorie"
+                aria-label={
+                  grouping === "category" ? "Formato categorie" : "Formato date"
+                }
               >
                 <button
                   className="secondary"
@@ -121,11 +174,7 @@ export default function MovementInsights({
                     className="movement-ring"
                     viewBox="0 0 180 180"
                     role="img"
-                    aria-label={
-                      flow === "expense"
-                        ? "Distribuzione delle categorie con uscita netta positiva"
-                        : "Distribuzione delle categorie con entrata netta positiva"
-                    }
+                    aria-label={`Distribuzione ${grouping === "category" ? "delle categorie" : "dei giorni"} con ${flow === "expense" ? "uscita" : "entrata"} netta positiva`}
                   >
                     <circle
                       cx="90"
@@ -167,18 +216,22 @@ export default function MovementInsights({
                           fill="none"
                           stroke={palette[i % palette.length]}
                           className="category-slice"
-                          data-selected={selectedCategory === c}
+                          data-selected={selected(c)}
                           opacity={
-                            selectedCategory && selectedCategory !== c ? 0.3 : 1
+                            (grouping === "category"
+                              ? selectedCategory
+                              : expandedDate) && !selected(c)
+                              ? 0.3
+                              : 1
                           }
-                          strokeWidth={selectedCategory === c ? 30 : 24}
+                          strokeWidth={selected(c) ? 30 : 24}
                           pathLength="100"
                           strokeDasharray={`${pct} ${100 - pct}`}
                           strokeDashoffset={-start}
                           transform="rotate(-90 90 90)"
                         >
                           <title>
-                            {categoryTitle(c)}: {fmt(n)}
+                            {label(c)}: {fmt(n)}
                           </title>
                         </circle>
                       );
@@ -188,16 +241,20 @@ export default function MovementInsights({
               </>
             )}
             <ul className="category-chart-list">
-              {categories.map(([c, n], i) => (
+              {groups.map(([c, n], i) => (
                 <li key={c}>
                   <button
-                    aria-pressed={selectedCategory === c}
-                    aria-expanded={selectedCategory === c}
-                    onClick={() => onCategory(c)}
+                    aria-pressed={selected(c)}
+                    aria-expanded={selected(c)}
+                    onClick={() =>
+                      grouping === "category"
+                        ? onCategory(c)
+                        : setExpandedDate((current) => (current === c ? "" : c))
+                    }
                   >
                     <span>
                       <i style={{ background: palette[i % palette.length] }} />
-                      {categoryTitle(c)}
+                      {label(c)}
                     </span>
                     <strong>
                       {fmt(n)}
@@ -218,13 +275,17 @@ export default function MovementInsights({
                       </span>
                     )}
                   </button>
-                  {selectedCategory === c && (
+                  {selected(c) && (
                     <ul
                       className="category-movement-details"
-                      aria-label={`Movimenti ${categoryTitle(c)}`}
+                      aria-label={`Movimenti ${label(c)}`}
                     >
                       {flowRows
-                        .filter((m) => categoryOf(m) === c)
+                        .filter((m) =>
+                          grouping === "category"
+                            ? categoryOf(m) === c
+                            : m.date === c,
+                        )
                         .sort(
                           (a, b) =>
                             b.date.localeCompare(a.date) ||
@@ -242,6 +303,9 @@ export default function MovementInsights({
                                   : m.bank?.operation ||
                                     m.description.split("\n")[0]}
                               </span>
+                              {grouping === "date" && (
+                                <small>{categoryTitle(categoryOf(m))}</small>
+                              )}
                             </span>
                             <strong>
                               {fmt(

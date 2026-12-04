@@ -45,7 +45,7 @@ export default function Movements({
 }: {
   hidden?: boolean;
   onEdit?: (m: Movement) => void;
-  view?: "register" | "insights";
+  view?: "register" | "insights" | "analytics";
   catalog?: string[];
   store: Store;
   filterStore?: Store;
@@ -64,10 +64,10 @@ export default function Movements({
     [kind, setKind] = useState(""),
     [category, setCategory] = useState(""),
     [from, setFrom] = useState(
-      view === "insights" ? presetRange("previous-month").from : "",
+      view !== "register" ? presetRange("previous-month").from : "",
     ),
     [to, setTo] = useState(
-      view === "insights" ? presetRange("previous-month").to : "",
+      view !== "register" ? presetRange("previous-month").to : "",
     ),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
@@ -280,7 +280,7 @@ export default function Movements({
   const tools = (
     <>
       {" "}
-      {view === "insights" && (
+      {view !== "register" && (
         <section className="card content-card period-panel">
           <div className="period-grid">
             <label>
@@ -390,13 +390,13 @@ export default function Movements({
         </section>
       )}
       <section
-        className={`card content-card movement-tools ${view === "insights" ? "insights-tools" : ""}`}
+        className={`card content-card movement-tools ${view !== "register" ? "insights-tools" : ""}`}
       >
         <div className="section-heading">
           <div>
             <h2>Importazione e filtri</h2>
             <p>
-              {view === "insights"
+              {view !== "register"
                 ? "Entrate e uscite nette, senza trasferimenti."
                 : "Tutte le operazioni, con categorie e dettagli modificabili."}
             </p>
@@ -732,14 +732,6 @@ export default function Movements({
             </summary>
             {tools}
           </details>
-          <CashInsights
-            movements={filtered}
-            from={from}
-            to={to}
-            hidden={hidden}
-            currency={currency}
-          />
-
           <MovementInsights
             movements={periodMovements}
             selectedCategory={category}
@@ -749,6 +741,27 @@ export default function Movements({
               setCategory((current) => (current === c ? "" : c));
               setPage(0);
             }}
+          />
+        </>
+      )}
+      {view === "analytics" && (
+        <>
+          <details className="balance-controls card">
+            <summary>
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              Periodo e filtri
+              {activeFilters > 0 && (
+                <span className="filter-count">{activeFilters} attivi</span>
+              )}
+            </summary>
+            {tools}
+          </details>
+          <CashInsights
+            movements={filtered}
+            from={from}
+            to={to}
+            hidden={hidden}
+            currency={currency}
           />
         </>
       )}
