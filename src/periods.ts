@@ -7,6 +7,7 @@ export function shiftDate(day: string, n: number) {
   return iso(d);
 }
 export function presetRange(preset: string, at = today()): Range {
+  if (preset === "year") return { from: at.slice(0, 4) + "-01-01", to: at };
   const first = at.slice(0, 7) + "-01";
   if (preset === "previous-month") {
     const end = shiftDate(first, -1);

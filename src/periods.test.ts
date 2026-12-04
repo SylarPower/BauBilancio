@@ -51,3 +51,18 @@ it("selects complete months and crosses year boundaries safely", async () => {
   });
   expect(() => calendarMonthRange("2025-13")).toThrow();
 });
+
+it("current year is January first through today, including leap years", () => {
+  expect(presetRange("year", "2026-03-15")).toEqual({
+    from: "2026-01-01",
+    to: "2026-03-15",
+  });
+  expect(presetRange("year", "2024-02-29")).toEqual({
+    from: "2024-01-01",
+    to: "2024-02-29",
+  });
+  expect(presetRange("year", "2026-01-01")).toEqual({
+    from: "2026-01-01",
+    to: "2026-01-01",
+  });
+});

@@ -274,5 +274,21 @@ test("daily groups are newest first and honor the selected month", async ({
       .locator("li"),
   ).toHaveCount(1);
   await expect(panel).not.toContainText("Fuori periodo");
+  await panel
+    .getByRole("combobox", { name: "Ordina giorni", exact: true })
+    .selectOption("date-asc");
+  await expect(days.first()).toContainText("05/02/26");
+  await panel
+    .getByRole("combobox", { name: "Ordina giorni", exact: true })
+    .selectOption("amount-desc");
+  await expect(days.first()).toContainText("-55,00");
+  await panel
+    .getByRole("combobox", { name: "Ordina giorni", exact: true })
+    .selectOption("amount-asc");
+  await expect(days.first()).toContainText("-15,00");
+  await expect(
+    panel.getByRole("list", { name: "Movimenti 20/02/26", exact: true }),
+  ).toBeVisible();
+  await expect(panel).toContainText("Per valore assoluto");
   expect(cloud.writes).toBe(0);
 });

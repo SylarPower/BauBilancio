@@ -42,6 +42,7 @@ async function addMovement(
   description = "Test spesa",
   value = "-12.30",
 ) {
+  await go(page, "Movimenti");
   await page
     .getByRole("button", { name: "Nuovo movimento", exact: true })
     .click();
