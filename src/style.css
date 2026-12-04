@@ -1972,3 +1972,7 @@ textarea {
 .cash-insight-grid {
   align-items: start;
 }
+.distribution-grouping {
+  margin: 12px 0 20px;
+  flex-wrap: wrap;
+}

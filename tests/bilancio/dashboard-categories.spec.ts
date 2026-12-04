@@ -177,3 +177,102 @@ test("compact selection, no redundant draft notice, unknown category cannot be a
       .locator('option[value="Da categorizzare"]'),
   ).toBeDisabled();
 });
+
+for (const width of [320, 1440])
+  test(`daily grouping expands expense and income with privacy ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const cloud = await setup(page),
+      panel = page.locator(".movement-insights");
+    await expect(
+      panel.getByRole("button", { name: "Per categoria", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await panel.getByRole("button", { name: /Spesa/ }).click();
+    await panel.getByRole("button", { name: "Per data", exact: true }).click();
+    await expect(page.locator(".active-category")).toHaveCount(0);
+    const day = panel.locator(".category-chart-list > li > button");
+    await expect(day).toHaveCount(1);
+    await expect(day).toContainText("05/02/26");
+    await expect(day).toContainText("-55,00");
+    await day.click();
+    let details = panel.getByRole("list", {
+      name: "Movimenti 05/02/26",
+      exact: true,
+    });
+    await expect(details.locator("li")).toHaveCount(3);
+    await expect(details).toContainText("Sport e tempo libero");
+    await expect(details).toContainText("+10,00");
+    await day.click();
+    await expect(details).toHaveCount(0);
+    await day.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toBeVisible();
+    await panel.getByRole("button", { name: "Anello", exact: true }).click();
+    await expect(panel.locator(".movement-ring")).toContainText("-55,00");
+    await panel.getByRole("button", { name: "Entrate", exact: true }).click();
+    await expect(details).toHaveCount(0);
+    await expect(day).toContainText("+900,00");
+    await day.click();
+    await expect(details.locator("li")).toHaveCount(2);
+    await expect(details).toContainText("-100,00");
+    await expect(details).not.toContainText("Trasferimento sintetico");
+    await page.screenshot({
+      path: `test-results/daily-expanded-${width}.png`,
+      fullPage: true,
+    });
+    await page
+      .getByRole("button", { name: "Nascondi importi", exact: true })
+      .click();
+    await expect(details).toContainText("Descrizione nascosta");
+    await expect(details).not.toContainText("Retribuzione sintetica");
+    await expect(details).not.toContainText("900,00");
+    await panel
+      .getByRole("button", { name: "Per categoria", exact: true })
+      .click();
+    await expect(details).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: /Stipendi/ })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    expect(cloud.writes).toBe(0);
+  });
+
+test("daily groups are newest first and honor the selected month", async ({
+  page,
+}) => {
+  const cloud = await setup(page),
+    s = structuredClone(cloud.document!);
+  s.movements.push({
+    ...s.movements[0],
+    id: "later",
+    date: "2026-02-20",
+    amount: "-15",
+    description: "Spesa successiva",
+  });
+  s.movements.push({
+    ...s.movements[0],
+    id: "outside",
+    date: "2026-01-20",
+    amount: "-999",
+    description: "Fuori periodo",
+  });
+  cloud.remote = s;
+  await page.reload();
+  const panel = page.locator(".movement-insights");
+  await panel.getByRole("button", { name: "Per data", exact: true }).click();
+  const days = panel.locator(".category-chart-list > li > button");
+  await expect(days).toHaveCount(2);
+  await expect(days.first()).toContainText("20/02/26");
+  await expect(days.last()).toContainText("05/02/26");
+  await days.first().click();
+  await expect(
+    panel
+      .getByRole("list", { name: "Movimenti 20/02/26", exact: true })
+      .locator("li"),
+  ).toHaveCount(1);
+  await expect(panel).not.toContainText("Fuori periodo");
+  expect(cloud.writes).toBe(0);
+});
