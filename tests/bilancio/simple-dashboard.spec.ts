@@ -104,7 +104,7 @@ for (const width of [320, 1440])
     await page.setViewportSize({ width, height: 950 });
     await start(page);
     const summary = page.locator(".movement-summary"),
-      chart = page.locator(".cash-insights");
+      chart = page.locator(".movement-insights");
     await expect(page.locator(".balance-controls")).not.toHaveAttribute(
       "open",
       "",
@@ -192,7 +192,7 @@ for (const width of [320, 1440])
       const categories = page.locator(".category-chart-list");
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(page.locator(".movement-summary")).toContainText("-40,00");
-      const chart = page.locator(".cash-insights");
+      const chart = page.locator(".movement-insights");
       await categories.getByRole("button", { name: /Spesa/ }).click();
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(
@@ -372,7 +372,7 @@ for (const width of [320, 1440])
     });
     cloud.remote = s;
     await page.reload();
-    await expect(page.locator(".cash-insights")).toBeVisible();
+    await expect(page.locator(".movement-insights")).toBeVisible();
     await page.screenshot({
       path: `test-results/daily-gaps-${width}.png`,
       fullPage: true,
@@ -426,7 +426,7 @@ for (const width of [320, 390, 768, 1440])
       ).toBe(true);
       await expect(total.locator(".amount-decimal").first()).toHaveText(",");
     }
-    await expect(page.locator(".cash-insights")).toBeVisible();
+    await expect(page.locator(".movement-insights")).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

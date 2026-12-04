@@ -32,6 +32,16 @@ for (const width of [320, 1440])
     cloud.remote = s;
     await page.getByRole("button", { name: "Accedi o crea account" }).click();
     await signIn(page);
+    await expect(page.locator(".cash-insights")).toHaveCount(0);
+    await expect(page.locator(".movement-summary")).toBeVisible();
+    const nav = page.getByRole("navigation");
+    await expect(nav.getByRole("button")).toHaveCount(4);
+    await nav.getByRole("button", { name: "Insights", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Insights", level: 1, exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".movement-summary")).toHaveCount(0);
+    await expect(page.locator(".movement-insights")).toHaveCount(0);
     const panel = page.getByRole("region", { name: "Insights", exact: true });
     await expect(panel).toBeVisible();
     await expect(
@@ -50,58 +60,48 @@ for (const width of [320, 1440])
     await page.getByLabel("Fine periodo", { exact: true }).fill("2026-02-28");
     await expect(panel).toContainText("gennaio 2026");
     await expect(panel).toContainText("febbraio 2026");
-    const top = panel
-      .locator("details")
-      .filter({
-        has: page
-          .locator("summary")
-          .filter({ hasText: "Dettaglio categoria con più spesa" }),
-      });
+    const top = panel.locator("details").filter({
+      has: page
+        .locator("summary")
+        .filter({ hasText: "Dettaglio categoria con più spesa" }),
+    });
     await expect(top).not.toHaveAttribute("open", "");
     await top.locator("summary").click();
     await expect(top.locator(".insight-detail-rows > li")).toHaveCount(5);
     await expect(top).toContainText("Spesa sintetica 4");
-    const best = panel
-      .locator("details")
-      .filter({
-        has: page
-          .locator("summary")
-          .filter({ hasText: "Dettaglio mese migliore" }),
-      });
+    const best = panel.locator("details").filter({
+      has: page
+        .locator("summary")
+        .filter({ hasText: "Dettaglio mese migliore" }),
+    });
     await best.locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(best).toHaveAttribute("open", "");
     await expect(best).toContainText("Stipendio sintetico");
     await expect(best).toContainText("+1000,00");
     await expect(best).toContainText("Nessuna uscita registrata");
-    const worst = panel
-      .locator("details")
-      .filter({
-        has: page
-          .locator("summary")
-          .filter({ hasText: "Dettaglio mese peggiore" }),
-      });
+    const worst = panel.locator("details").filter({
+      has: page
+        .locator("summary")
+        .filter({ hasText: "Dettaglio mese peggiore" }),
+    });
     await worst.locator("summary").click();
     await expect(worst).toContainText("febbraio 2026");
     await expect(worst).toContainText("-260,00");
     await expect(worst.locator(".insight-detail-rows > li")).toHaveCount(5);
-    const formula = panel
-      .locator("details")
-      .filter({
-        has: page
-          .locator("summary")
-          .filter({ hasText: "Come si calcola la quota residua" }),
-      });
+    const formula = panel.locator("details").filter({
+      has: page
+        .locator("summary")
+        .filter({ hasText: "Come si calcola la quota residua" }),
+    });
     await formula.locator("summary").click();
     await expect(formula).toContainText("+740,00");
     await expect(formula.locator(".insight-detail-rows > li")).toHaveCount(6);
-    const anomaly = panel
-      .locator("details")
-      .filter({
-        has: page
-          .locator("summary")
-          .filter({ hasText: "Dettaglio segnalazione del" }),
-      });
+    const anomaly = panel.locator("details").filter({
+      has: page
+        .locator("summary")
+        .filter({ hasText: "Dettaglio segnalazione del" }),
+    });
     await anomaly.locator("summary").click();
     await expect(anomaly).toContainText("+60,00");
     await expect(anomaly).toContainText("10 volte la mediana");
@@ -124,5 +124,9 @@ for (const width of [320, 1440])
     await expect(anomaly).toContainText("Rapporto nascosto per privacy");
     await top.locator("summary").click();
     await expect(top).not.toHaveAttribute("open", "");
+    await nav.getByRole("button", { name: "Dashboard", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator(".movement-summary")).toBeVisible();
+    await expect(page.locator(".movement-insights")).toBeVisible();
     expect(cloud.writes).toBe(0);
   });

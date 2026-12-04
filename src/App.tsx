@@ -13,6 +13,7 @@ import Toast from "./Toast";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChartNoAxesCombined,
+  Sparkles,
   ArrowLeftRight,
   Wallet,
   Plus,
@@ -54,10 +55,11 @@ import {
 } from "./movement-categories";
 import Movements from "./Movements";
 import FideuramImporter from "./FideuramImporter";
-type Page = "Dashboard" | "Movimenti" | "Conti e categorie";
+type Page = "Dashboard" | "Movimenti" | "Insights" | "Conti e categorie";
 const nav = [
   { name: "Dashboard" as Page, icon: ChartNoAxesCombined },
   { name: "Movimenti" as Page, icon: ArrowLeftRight },
+  { name: "Insights" as Page, icon: Sparkles },
   { name: "Conti e categorie" as Page, icon: Wallet },
 ];
 export default function App({
@@ -517,20 +519,26 @@ export default function App({
                         ? "IL TUO MESE, IN CHIARO"
                         : page === "Movimenti"
                           ? "IL TUO REGISTRO QUOTIDIANO"
-                          : "UNA STRUTTURA SEMPLICE"}
+                          : page === "Insights"
+                            ? "IL TUO BILANCIO, APPROFONDITO"
+                            : "UNA STRUTTURA SEMPLICE"}
                     </div>
                     <h1>
                       {page === "Dashboard"
                         ? "Il tuo bilancio, in chiaro."
                         : page === "Movimenti"
                           ? "I tuoi movimenti"
-                          : "Conti e categorie"}
+                          : page === "Insights"
+                            ? "Insights"
+                            : "Conti e categorie"}
                     </h1>
                     {page !== "Dashboard" && (
                       <p>
                         {page === "Movimenti"
                           ? "Cerca, correggi e importa le operazioni."
-                          : "Saldi iniziali, categorie e regole sotto il tuo controllo."}
+                          : page === "Insights"
+                            ? "Esplora tendenze, categorie e operazioni da controllare."
+                            : "Saldi iniziali, categorie e regole sotto il tuo controllo."}
                       </p>
                     )}
                   </div>
@@ -560,7 +568,9 @@ export default function App({
                   </section>
                 )}
                 <fieldset className="online-workspace" disabled={locked}>
-                  {(page === "Dashboard" || page === "Movimenti") && (
+                  {(page === "Dashboard" ||
+                    page === "Movimenti" ||
+                    page === "Insights") && (
                     <Movements
                       key={page}
                       store={store}
@@ -586,7 +596,13 @@ export default function App({
                         setEditing(m);
                         setModal("movement");
                       }}
-                      view={page === "Dashboard" ? "insights" : "register"}
+                      view={
+                        page === "Dashboard"
+                          ? "insights"
+                          : page === "Insights"
+                            ? "analytics"
+                            : "register"
+                      }
                       catalog={catalog}
                     />
                   )}

@@ -69,7 +69,7 @@ for (const width of [320, 650, 960, 1440])
       "+50%",
     );
     await expect(comparison.getByLabel("Variazione uscite")).toHaveText("+40%");
-    await expect(page.locator(".cash-insights")).toBeVisible();
+    await expect(page.locator(".movement-insights")).toBeVisible();
     await expect(page.locator(".overview-chart")).toHaveCount(0);
     await page.getByRole("button", { name: "Anello", exact: true }).click();
     const sum = await page
