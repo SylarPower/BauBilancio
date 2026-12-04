@@ -69,24 +69,8 @@ for (const width of [320, 650, 960, 1440])
       "+50%",
     );
     await expect(comparison.getByLabel("Variazione uscite")).toHaveText("+40%");
-    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
-    await page.getByLabel("Raggruppa per").selectOption("month");
-    await page
-      .locator("summary")
-      .filter({ hasText: "Valori mensili accessibili" })
-      .click();
-    const table = page.locator(".movement-table-scroll");
-    await expect(table).toContainText("-70,00");
-    await expect(table).toContainText("230,00");
-    await expect(page.locator(".overview-svg polyline")).toHaveCount(2);
-    expect(
-      await page.locator(".overview-svg polyline").evaluateAll((nodes) =>
-        nodes.every((el) => {
-          const points = el.getAttribute("points") || "";
-          return points.length > 0 && !/NaN|Infinity/.test(points);
-        }),
-      ),
-    ).toBe(true);
+    await expect(page.locator(".cash-insights")).toBeVisible();
+    await expect(page.locator(".overview-chart")).toHaveCount(0);
     await page.getByRole("button", { name: "Anello", exact: true }).click();
     const sum = await page
       .locator(".movement-ring circle[pathLength]")
