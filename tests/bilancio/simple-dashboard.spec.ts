@@ -104,7 +104,7 @@ for (const width of [320, 1440])
     await page.setViewportSize({ width, height: 950 });
     await start(page);
     const summary = page.locator(".movement-summary"),
-      chart = page.locator(".overview-chart");
+      chart = page.locator(".cash-insights");
     await expect(page.locator(".balance-controls")).not.toHaveAttribute(
       "open",
       "",
@@ -192,17 +192,13 @@ for (const width of [320, 1440])
       const categories = page.locator(".category-chart-list");
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(page.locator(".movement-summary")).toContainText("-40,00");
-      const chart = page.locator(".overview-chart");
-      await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
-      await page.getByLabel("Raggruppa per").selectOption("month");
-      await chart.locator("details > summary").click();
-      await expect(chart.locator("tbody")).toContainText("-40,00");
+      const chart = page.locator(".cash-insights");
       await categories.getByRole("button", { name: /Spesa/ }).click();
       await expect(categories.locator("button")).toHaveCount(2);
       await expect(
         categories.getByRole("button", { name: /Spesa/ }),
       ).toHaveAttribute("aria-pressed", "true");
-      await expect(chart.locator("tbody")).toContainText("-10,00");
+      await expect(chart).toContainText("-10,00");
       await expect(
         page.locator(".movement-summary").getByLabel("Variazione uscite"),
       ).toHaveText("+100%");
@@ -250,19 +246,19 @@ for (const width of [320, 1440])
       await page
         .getByRole("button", { name: "Tutte le categorie", exact: true })
         .click();
-      await expect(chart.locator("tbody")).toContainText("-40,00");
+      await expect(chart).toContainText("-30,00");
       await expect(page.locator(".active-category")).toHaveCount(0);
       await categories
         .getByRole("button", { name: /Sport e tempo libero/ })
         .click();
-      await expect(chart.locator("tbody")).toContainText("-30,00");
+      await expect(chart).toContainText("-30,00");
       await expect(
         page.locator(".movement-summary").getByLabel("Variazione uscite"),
       ).toHaveText("+50%");
       await categories
         .getByRole("button", { name: /Sport e tempo libero/ })
         .click();
-      await expect(chart.locator("tbody")).toContainText("-40,00");
+      await expect(chart).toContainText("-30,00");
       expect(cloud.writes).toBe(0);
     });
 
@@ -376,18 +372,7 @@ for (const width of [320, 1440])
     });
     cloud.remote = s;
     await page.reload();
-    const chart = page.locator(".overview-chart");
-    await expect(page.getByLabel("Raggruppa per")).toHaveValue("day");
-    await expect(chart.locator(".daily-flow-bar")).toHaveCount(8);
-    await expect(chart.locator("polyline")).toHaveCount(0);
-    await chart.locator("details > summary").click();
-    await expect(chart.locator("tbody")).toContainText("11/02/26");
-    await expect(chart.locator("tbody")).toContainText("12/02/26");
-    expect(
-      await chart
-        .locator("svg")
-        .evaluate((el) => !/NaN|Infinity/.test(el.outerHTML)),
-    ).toBe(true);
+    await expect(page.locator(".cash-insights")).toBeVisible();
     await page.screenshot({
       path: `test-results/daily-gaps-${width}.png`,
       fullPage: true,
@@ -441,20 +426,11 @@ for (const width of [320, 390, 768, 1440])
       ).toBe(true);
       await expect(total.locator(".amount-decimal").first()).toHaveText(",");
     }
-    const plot = page.locator(".overview-plot-scroll");
-    await expect(page.locator(".daily-flow-bar")).toHaveCount(56);
-    expect(
-      await plot.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-    ).toBe(true);
+    await expect(page.locator(".cash-insights")).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
-    ).toBe(true);
-    expect(
-      await page
-        .locator(".overview-svg")
-        .evaluate((el) => !/NaN|Infinity/.test(el.outerHTML)),
     ).toBe(true);
     await page.screenshot({
       path: `test-results/dense-fit-${width}.png`,

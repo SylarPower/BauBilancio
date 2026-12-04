@@ -1824,3 +1824,151 @@ textarea {
 .workspace-floating-actions > * {
   flex-shrink: 0;
 }
+.cash-insights header > p {
+  color: var(--muted);
+  max-width: 72ch;
+}
+.cash-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 16px;
+}
+.cash-insight-grid article,
+.cash-insight-notes article {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.cash-insight-grid article:first-child {
+  border-top: 3px solid var(--accent);
+}
+.cash-insight-grid article > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cash-insights h3 {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 8px 0 12px;
+}
+.cash-insight-grid strong,
+.cash-insight-notes article > strong {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.cash-insight-grid p,
+.cash-insight-notes p {
+  color: var(--muted);
+  margin: 12px 0 0;
+}
+.cash-insight-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.cash-insight-notes ul {
+  list-style: none;
+  padding: 0;
+}
+.cash-insight-notes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+  font-size: 12px;
+}
+.cash-insight-notes li strong {
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .cash-insight-grid,
+  .cash-insight-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cash-insight-grid article,
+  .cash-insight-notes article {
+    padding: 16px;
+  }
+}
+.insight-details {
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  min-width: 0;
+}
+.cash-insights .insight-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.insight-details h4 {
+  font-size: 13px;
+  margin: 16px 0 8px;
+}
+.insight-calculation {
+  font-size: 12px;
+  margin: 12px 0;
+}
+.insight-calculation > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+.insight-calculation dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cash-insights .insight-details ul {
+  list-style: none;
+  padding: 0;
+}
+.cash-insights .insight-details li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.insight-detail-rows li > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.cash-insights .insight-details li strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.insight-detail-rows time,
+.insight-detail-rows small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cash-insight-notes > article > ul > li {
+  flex-wrap: wrap;
+}
+.cash-insight-notes > article > ul > li > .insight-details {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+.cash-insight-grid {
+  align-items: start;
+}

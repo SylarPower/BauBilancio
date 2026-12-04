@@ -14,7 +14,7 @@ import {
   previousRange,
   validRange,
 } from "./periods";
-import OverviewChart from "./OverviewChart";
+import CashInsights from "./CashInsights";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
 import { useEffect, useState } from "react";
@@ -732,8 +732,10 @@ export default function Movements({
             </summary>
             {tools}
           </details>
-          <OverviewChart
+          <CashInsights
             movements={filtered}
+            from={from}
+            to={to}
             hidden={hidden}
             currency={currency}
           />
