@@ -1,5 +1,6 @@
 import Decimal from "decimal.js";
 import type { Movement } from "./model";
+import { categoryOf, kindOf, movementSummary } from "./movement-categories";
 import { cashInsights } from "./cash-insights";
 import { displayDate, useCategoryPresentation } from "./presentation";
 export default function CashInsights({
@@ -38,6 +39,71 @@ export default function CashInsights({
     (v, [, n]) => (n.gt(0) ? v.add(n) : v),
     new Decimal(0),
   );
+  const rowsList = (rows: Movement[]) => (
+    <ul className="insight-detail-rows">
+      {[...rows]
+        .sort(
+          (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id),
+        )
+        .map((m) => (
+          <li key={m.id}>
+            <span>
+              <time dateTime={m.date}>{displayDate(m.date)}</time>
+              <span>
+                {hidden
+                  ? "Descrizione nascosta"
+                  : m.bank?.operation || m.description.split("\n")[0]}
+              </span>
+              <small>{title(categoryOf(m))}</small>
+            </span>
+            <strong>{money(new Decimal(m.amount))}</strong>
+          </li>
+        ))}
+    </ul>
+  );
+  const monthDetail = (value: Decimal) =>
+    s.ranked
+      .filter((m) => m.cashflow.eq(value))
+      .map((m) => {
+        const rows = movements.filter(
+          (r) => r.date.startsWith(m.month) && kindOf(r) !== "transfer",
+        );
+        const categories = movementSummary(rows).categories;
+        return (
+          <section key={m.month}>
+            <h4>{month(m.month)}</h4>
+            <dl className="insight-calculation">
+              <div>
+                <dt>Entrate nette</dt>
+                <dd>{money(m.income)}</dd>
+              </div>
+              <div>
+                <dt>Uscite nette</dt>
+                <dd>{money(m.expense.neg())}</dd>
+              </div>
+              <div>
+                <dt>Flusso di cassa</dt>
+                <dd>{money(m.cashflow)}</dd>
+              </div>
+            </dl>
+            <h4>Uscite per categoria</h4>
+            {categories.length ? (
+              <ul>
+                {categories.map(([c, n]) => (
+                  <li key={c}>
+                    <span>{title(c)}</span>
+                    <strong>{money(n.neg())}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nessuna uscita registrata.</p>
+            )}
+            <h4>Movimenti del mese</h4>
+            {rowsList(rows)}
+          </section>
+        );
+      });
   return (
     <section className="card content-card cash-insights" aria-label="Insights">
       <header>
@@ -70,6 +136,19 @@ export default function CashInsights({
                       : `${s.top[1].div(total).mul(100).toDecimalPlaces(1)}% delle categorie con uscite nette positive.`}{" "}
                     Rimborsi già detratti.
                   </p>
+                  <details className="insight-details">
+                    <summary>Dettaglio categoria con più spesa</summary>
+                    <p>
+                      Uscite e rimborsi della categoria, con il segno originale.
+                    </p>
+                    {rowsList(
+                      movements.filter(
+                        (m) =>
+                          kindOf(m) === "expense" &&
+                          categoryOf(m) === s.top![0],
+                      ),
+                    )}
+                  </details>
                 </>
               )}
             </article>
@@ -93,6 +172,10 @@ export default function CashInsights({
                       ? " A pari merito con altri mesi."
                       : ""}
                   </p>
+                  <details className="insight-details">
+                    <summary>Dettaglio mese migliore</summary>
+                    {monthDetail(best!.cashflow)}
+                  </details>
                 </>
               )}
             </article>
@@ -117,6 +200,10 @@ export default function CashInsights({
                       ? " A pari merito con altri mesi."
                       : ""}
                   </p>
+                  <details className="insight-details">
+                    <summary>Dettaglio mese peggiore</summary>
+                    {monthDetail(worst!.cashflow)}
+                  </details>
                 </>
               )}
             </article>
@@ -140,6 +227,31 @@ export default function CashInsights({
                     Quota del flusso di cassa sulle entrate nette; può essere
                     negativa. Non è il rendimento degli investimenti.
                   </p>
+                  <details className="insight-details">
+                    <summary>Come si calcola la quota residua</summary>
+                    <dl className="insight-calculation">
+                      <div>
+                        <dt>Entrate nette</dt>
+                        <dd>{money(s.summary.income)}</dd>
+                      </div>
+                      <div>
+                        <dt>Uscite nette</dt>
+                        <dd>{money(s.summary.expense.neg())}</dd>
+                      </div>
+                      <div>
+                        <dt>Flusso di cassa</dt>
+                        <dd>{money(s.summary.balance)}</dd>
+                      </div>
+                    </dl>
+                    <p>
+                      (Entrate nette − uscite nette) ÷ entrate nette × 100.
+                      Rimborsi e storni inclusi; giroconti esclusi.
+                    </p>
+                    <h4>Movimenti del periodo</h4>
+                    {rowsList(
+                      movements.filter((m) => kindOf(m) !== "transfer"),
+                    )}
+                  </details>
                 </>
               ) : (
                 <p>
@@ -168,6 +280,26 @@ export default function CashInsights({
                             : m.bank?.operation || m.description.split("\n")[0]}
                         </span>
                         <strong>{money(new Decimal(m.amount))}</strong>
+                        <details className="insight-details">
+                          <summary>
+                            Dettaglio segnalazione del {displayDate(m.date)}
+                          </summary>
+                          <p>
+                            Categoria: {title(categoryOf(m))}. Importo in
+                            uscita: {money(new Decimal(m.amount).neg())}.
+                            Soglia: {money(s.median.mul(3))} (3 × mediana).
+                          </p>
+                          <p>
+                            {hidden
+                              ? "Rapporto nascosto per privacy."
+                              : `${new Decimal(m.amount).neg().div(s.median).toDecimalPlaces(1)} volte la mediana di ${s.expenseCount} uscite del periodo.`}
+                          </p>
+                          <p>
+                            {hidden
+                              ? "Dettagli nascosti per privacy."
+                              : m.description}
+                          </p>
+                        </details>
                       </li>
                     ))}
                   </ul>

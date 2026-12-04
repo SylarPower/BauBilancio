@@ -50,6 +50,66 @@ for (const width of [320, 1440])
     await page.getByLabel("Fine periodo", { exact: true }).fill("2026-02-28");
     await expect(panel).toContainText("gennaio 2026");
     await expect(panel).toContainText("febbraio 2026");
+    const top = panel
+      .locator("details")
+      .filter({
+        has: page
+          .locator("summary")
+          .filter({ hasText: "Dettaglio categoria con più spesa" }),
+      });
+    await expect(top).not.toHaveAttribute("open", "");
+    await top.locator("summary").click();
+    await expect(top.locator(".insight-detail-rows > li")).toHaveCount(5);
+    await expect(top).toContainText("Spesa sintetica 4");
+    const best = panel
+      .locator("details")
+      .filter({
+        has: page
+          .locator("summary")
+          .filter({ hasText: "Dettaglio mese migliore" }),
+      });
+    await best.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(best).toHaveAttribute("open", "");
+    await expect(best).toContainText("Stipendio sintetico");
+    await expect(best).toContainText("+1000,00");
+    await expect(best).toContainText("Nessuna uscita registrata");
+    const worst = panel
+      .locator("details")
+      .filter({
+        has: page
+          .locator("summary")
+          .filter({ hasText: "Dettaglio mese peggiore" }),
+      });
+    await worst.locator("summary").click();
+    await expect(worst).toContainText("febbraio 2026");
+    await expect(worst).toContainText("-260,00");
+    await expect(worst.locator(".insight-detail-rows > li")).toHaveCount(5);
+    const formula = panel
+      .locator("details")
+      .filter({
+        has: page
+          .locator("summary")
+          .filter({ hasText: "Come si calcola la quota residua" }),
+      });
+    await formula.locator("summary").click();
+    await expect(formula).toContainText("+740,00");
+    await expect(formula.locator(".insight-detail-rows > li")).toHaveCount(6);
+    const anomaly = panel
+      .locator("details")
+      .filter({
+        has: page
+          .locator("summary")
+          .filter({ hasText: "Dettaglio segnalazione del" }),
+      });
+    await anomaly.locator("summary").click();
+    await expect(anomaly).toContainText("+60,00");
+    await expect(anomaly).toContainText("10 volte la mediana");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
     await page.screenshot({
       path: `test-results/cash-insights-${width}.png`,
       fullPage: true,
@@ -60,5 +120,9 @@ for (const width of [320, 1440])
     await expect(panel).not.toContainText("Spesa sintetica 4");
     await expect(panel).not.toContainText("260,00");
     await expect(panel).toContainText("Descrizione nascosta");
+    await expect(best).not.toContainText("Stipendio sintetico");
+    await expect(anomaly).toContainText("Rapporto nascosto per privacy");
+    await top.locator("summary").click();
+    await expect(top).not.toHaveAttribute("open", "");
     expect(cloud.writes).toBe(0);
   });
