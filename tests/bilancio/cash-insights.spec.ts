@@ -51,8 +51,17 @@ for (const width of [320, 1440])
     await expect(panel).toContainText("Spesa");
     await expect(panel).toContainText("-260,00");
     await expect(panel).toContainText("Spesa sintetica 4");
-    await expect(panel).toContainText("Servono almeno due mesi completi");
+    await expect(panel).toContainText("gennaio 2026");
+    await expect(
+      page.getByRole("button", { name: "Nuovo movimento", exact: true }),
+    ).toHaveCount(0);
     await page.locator(".balance-controls > summary").click();
+    await expect(
+      page.getByRole("combobox", { name: "Periodo", exact: true }),
+    ).toHaveValue("year");
+    await expect(page.locator(".period-panel")).toContainText(
+      "01/01/26 — 15/03/26",
+    );
     await page
       .getByRole("combobox", { name: "Periodo", exact: true })
       .selectOption("custom");

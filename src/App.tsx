@@ -542,14 +542,16 @@ export default function App({
                       </p>
                     )}
                   </div>
-                  <button
-                    className="primary"
-                    disabled={locked || !store.assets.length}
-                    onClick={openMovement}
-                  >
-                    <Plus size={18} />
-                    <span>Nuovo movimento</span>
-                  </button>
+                  {(page === "Dashboard" || page === "Movimenti") && (
+                    <button
+                      className="primary"
+                      disabled={locked || !store.assets.length}
+                      onClick={openMovement}
+                    >
+                      <Plus size={18} />
+                      <span>Nuovo movimento</span>
+                    </button>
+                  )}
                 </div>
                 {!store.assets.length && (
                   <section className="card content-card">

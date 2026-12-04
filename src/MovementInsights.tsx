@@ -21,6 +21,7 @@ export default function MovementInsights({
   const [view, setView] = useState<"bars" | "ring">("bars");
   const [flow, setFlow] = useState<"expense" | "income">("expense");
   const [grouping, setGrouping] = useState<"category" | "date">("category");
+  const [dateOrder, setDateOrder] = useState("date-desc");
   const [expandedDate, setExpandedDate] = useState("");
   const s = movementSummary(movements);
   const flowRows = movements.filter((m) => kindOf(m) === flow);
@@ -45,7 +46,14 @@ export default function MovementInsights({
   const groups =
     grouping === "category"
       ? categories
-      : [...days].sort((a, b) => b[0].localeCompare(a[0]));
+      : [...days].sort((a, b) => {
+          if (dateOrder === "date-asc") return a[0].localeCompare(b[0]);
+          if (dateOrder === "amount-desc")
+            return b[1].abs().cmp(a[1].abs()) || b[0].localeCompare(a[0]);
+          if (dateOrder === "amount-asc")
+            return a[1].abs().cmp(b[1].abs()) || b[0].localeCompare(a[0]);
+          return b[0].localeCompare(a[0]);
+        });
   const label = (key: string) =>
     grouping === "category" ? categoryTitle(key) : displayDate(key);
   const selected = (key: string) =>
@@ -127,6 +135,30 @@ export default function MovementInsights({
           Per data
         </button>
       </div>
+      {grouping === "date" && (
+        <div className="distribution-order">
+          <label>
+            Ordina giorni
+            <select
+              value={dateOrder}
+              onChange={(e) => setDateOrder(e.target.value)}
+            >
+              <option value="date-desc">Data · più recenti</option>
+              <option value="date-asc">Data · più vecchi</option>
+              <option value="amount-desc">Importo netto · maggiore</option>
+              <option value="amount-asc">Importo netto · minore</option>
+            </select>
+          </label>
+          <p className="field-note">
+            {dateOrder === "date-desc"
+              ? "Dal giorno più recente al più vecchio."
+              : dateOrder === "date-asc"
+                ? "Dal giorno più vecchio al più recente."
+                : "Per valore assoluto del totale netto giornaliero, inclusi rimborsi e storni."}{" "}
+            Apri un giorno per vedere i movimenti.
+          </p>
+        </div>
+      )}
       {!s.months.length ? (
         <p className="insight-empty">
           Nessuna entrata o uscita classificata per questi filtri. Verifica il

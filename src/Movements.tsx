@@ -64,14 +64,20 @@ export default function Movements({
     [kind, setKind] = useState(""),
     [category, setCategory] = useState(""),
     [from, setFrom] = useState(
-      view !== "register" ? presetRange("previous-month").from : "",
+      view !== "register"
+        ? presetRange(view === "analytics" ? "year" : "previous-month").from
+        : "",
     ),
     [to, setTo] = useState(
-      view !== "register" ? presetRange("previous-month").to : "",
+      view !== "register"
+        ? presetRange(view === "analytics" ? "year" : "previous-month").to
+        : "",
     ),
     [currency, setCurrency] = useState("EUR"),
     [page, setPage] = useState(0);
-  const [periodPreset, setPeriodPreset] = useState("previous-month"),
+  const [periodPreset, setPeriodPreset] = useState(
+      view === "analytics" ? "year" : "previous-month",
+    ),
     [compareMode, setCompareMode] = useState("previous"),
     [compareFrom, setCompareFrom] = useState(""),
     [compareTo, setCompareTo] = useState("");
@@ -299,6 +305,7 @@ export default function Movements({
                   }
                 }}
               >
+                <option value="year">Anno in corso</option>
                 <option value="month">Mese corrente</option>
                 <option value="previous-month">Mese precedente</option>
                 <option value="last30">Ultimi 30 giorni</option>

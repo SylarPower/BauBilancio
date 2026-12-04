@@ -78,6 +78,13 @@ test("positive expense and negative income clearly explained without changing si
   page,
 }) => {
   const cloud = await start(page);
+  await expect(
+    page.getByRole("button", { name: "Nuovo movimento", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Nuovo movimento", exact: true })
     .click();
@@ -473,6 +480,13 @@ test("default automatic suggestions preserve explicitly chosen category", async 
   page,
 }) => {
   const cloud = await start(page);
+  await expect(
+    page.getByRole("button", { name: "Nuovo movimento", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation")
+    .getByRole("button", { name: "Movimenti", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Nuovo movimento", exact: true })
     .click();

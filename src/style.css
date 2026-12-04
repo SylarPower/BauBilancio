@@ -1976,3 +1976,12 @@ textarea {
   margin: 12px 0 20px;
   flex-wrap: wrap;
 }
+.distribution-order {
+  margin: 16px 0 20px;
+}
+.distribution-order label {
+  max-width: 340px;
+}
+.distribution-order .field-note {
+  margin: 8px 0 0;
+}
