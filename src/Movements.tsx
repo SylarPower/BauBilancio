@@ -18,7 +18,7 @@ import CashInsights from "./CashInsights";
 import MovementInsights from "./MovementInsights";
 import { movementCatalog } from "./movement-catalog";
 import { useEffect, useState } from "react";
-import { parseNumber, type Store, type Movement } from "./model";
+import { parseNumber, today, type Store, type Movement } from "./model";
 import {
   categoryOf,
   signExplanation,
@@ -78,6 +78,9 @@ export default function Movements({
   const [sort, setSort] = useState("date-desc");
   const [minAmount, setMinAmount] = useState(""),
     [maxAmount, setMaxAmount] = useState("");
+  const [exportBusy, setExportBusy] = useState(false),
+    [exportStatus, setExportStatus] = useState(""),
+    [exportError, setExportError] = useState("");
   const [selected, setSelected] = useState<string[]>([]),
     [bulkKind, setBulkKind] = useState(""),
     [bulkCategory, setBulkCategory] = useState(""),
@@ -264,6 +267,45 @@ export default function Movements({
       setBulkError((e as Error).message),
     );
   }
+  async function exportExcel() {
+    setExportBusy(true);
+    setExportStatus("");
+    setExportError("");
+    try {
+      const { exportMovementsFideuramExcel, fideuramSkippedSummary } =
+        await import("./fideuram-export");
+      // La lista esportata è quella attualmente filtrata nel registro.
+      const result = await exportMovementsFideuramExcel(store, filtered);
+      const url = URL.createObjectURL(result.blob),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = `bauBilancio-movimenti-${currency.toLowerCase()}-${today()}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const skipped = fideuramSkippedSummary(result.skippedByReason);
+      setExportStatus(
+        `Excel Fideuram creato con ${result.exported} movimenti` +
+          (result.accounts.length > 1
+            ? ` da ${result.accounts.length} valori di “Conto o carta” (${result.accounts.join(", ")})`
+            : result.accounts.length === 1
+              ? ` (“Conto o carta”: ${result.accounts[0]})`
+              : "") +
+          `. In un’altra app con import Fideuram ripeti l’importazione per ciascun “Conto o carta” del file, scegliendo il conto di destinazione corrispondente nella stessa valuta e controllando l’anteprima.` +
+          (result.transfers
+            ? ` Inclusi ${result.transfers} trasferimenti con categoria Trasferimenti: Excel non conserva il collegamento tra le due gambe.`
+            : "") +
+          (skipped
+            ? ` Esclusi ${result.skipped.length} movimenti: ${skipped}.`
+            : ""),
+      );
+    } catch (e) {
+      setExportError(
+        e instanceof Error ? e.message : "Esportazione Excel non riuscita.",
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  }
   const activeFilters = [
     search,
     account,
@@ -401,10 +443,29 @@ export default function Movements({
                 : "Tutte le operazioni, con categorie e dettagli modificabili."}
             </p>
           </div>
-          <button className="secondary" onClick={onImport}>
-            Importa Excel Fideuram
-          </button>
+          <div className="form-actions">
+            <button className="secondary" onClick={onImport}>
+              Importa Excel Fideuram
+            </button>
+            <button
+              className="secondary"
+              disabled={!filtered.length || exportBusy}
+              onClick={exportExcel}
+            >
+              {exportBusy ? "Esportazione…" : "Esporta Excel Fideuram"}
+            </button>
+          </div>
         </div>
+        {exportStatus && (
+          <p role="status" className="field-note">
+            {exportStatus}
+          </p>
+        )}
+        {exportError && (
+          <p role="alert" className="error">
+            {exportError}
+          </p>
+        )}
         <details className="movement-filter-panel">
           <summary>
             <span>

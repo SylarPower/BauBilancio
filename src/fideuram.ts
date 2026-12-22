@@ -28,7 +28,7 @@ export type BankPreview = BankRow & {
   matchId?: string;
   reason: string;
 };
-const headers = [
+export const fideuramHeaders = [
   "Data",
   "Operazione",
   "Dettagli",
@@ -38,6 +38,9 @@ const headers = [
   "Valuta",
   "Importo",
 ];
+const headers = fideuramHeaders;
+/** Valute accettate dall'importazione: l'esportazione Fideuram usa lo stesso elenco. */
+export const fideuramCurrencies = ["EUR", "USD", "GBP", "CHF", "JPY", "CAD"];
 const norm = (v: Cell | undefined) =>
   String(v ?? "")
     .trim()
@@ -117,7 +120,7 @@ export function parseFideuram(
         throw Error("Operazione o conto/carta mancanti");
       if (norm(result.status) !== "contabilizzato")
         throw Error("Movimento non contabilizzato: non importato");
-      if (!["EUR", "USD", "GBP", "CHF", "JPY", "CAD"].includes(result.currency))
+      if (!fideuramCurrencies.includes(result.currency))
         throw Error("Valuta mancante o non supportata");
       // Celle numeriche OOXML lette come stringa dal parser per preservare i decimali.
       const raw = values[7];
