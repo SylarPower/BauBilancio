@@ -6,4 +6,4 @@
 
 Non sono usati servizi di rendering grafici o font a pagamento. Questo elenco non modifica le licenze originali dei componenti.
 
-- read-excel-file e fflate: lettura locale XLSX e controllo archivio ZIP, licenza MIT. write-excel-file (MIT) è usato solo nei test per generare esempi sintetici, non incluso nel client.
+- read-excel-file e fflate: lettura locale XLSX e controllo archivio ZIP, licenza MIT. write-excel-file (MIT): esempi sintetici nei test e generazione locale dell’Excel Fideuram esportato dal registro, caricata solo al momento dell’esportazione.
